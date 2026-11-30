@@ -1,31 +1,32 @@
 package top.wudji.xplus_keyhints.client.tutorial;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import top.wudji.xplus_keyhints.client.ClientTutorials;
 
 final class KeycapRenderer {
-	private static final Identifier NORMAL = ClientTutorials.id("textures/gui/keycap_normal.png");
-	private static final Identifier HIGHLIGHT = ClientTutorials.id("textures/gui/keycap_highlight.png");
-	private static final float EDGE = 3.0f / 18.0f;
+	private static final ResourceLocation NORMAL = ClientTutorials.id("textures/gui/keycap_normal.png");
+	private static final ResourceLocation HIGHLIGHT = ClientTutorials.id("textures/gui/keycap_highlight.png");
+	private static final int SIZE = 18;
+	private static final int EDGE = 3;
 	private static final int INK = 0xff30292a;
 
 	private KeycapRenderer() {
 	}
 
-	static void draw(GuiGraphicsExtractor graphics, Font font, String text, int left, int top, int right, int bottom,
+	static void draw(GuiGraphics graphics, Font font, String text, int left, int top, int right, int bottom,
 					 boolean highlight, boolean focused) {
 		int height = bottom - top;
 		int width = right - left;
 		if (width < 3 || height < 3) {
 			return;
 		}
-		Identifier texture = highlight ? HIGHLIGHT : NORMAL;
+		ResourceLocation texture = highlight ? HIGHLIGHT : NORMAL;
 		int edge = Math.min((width - 1) / 2, Math.max(1, height / 6));
-		graphics.blit(texture, left, top, left + edge, bottom, 0, EDGE, 0, 1);
-		graphics.blit(texture, left + edge, top, right - edge, bottom, EDGE, 1 - EDGE, 0, 1);
-		graphics.blit(texture, right - edge, top, right, bottom, 1 - EDGE, 1, 0, 1);
+		graphics.blit(texture, left, top, edge, height, 0, 0, EDGE, SIZE, SIZE, SIZE);
+		graphics.blit(texture, left + edge, top, width - 2 * edge, height, EDGE, 0, SIZE - 2 * EDGE, SIZE, SIZE);
+		graphics.blit(texture, right - edge, top, edge, height, SIZE - EDGE, 0, EDGE, SIZE, SIZE);
 		if (focused) {
 			graphics.fill(left + edge, top + 1, right - edge, top + 2, 0xfffff7ce);
 		}
@@ -39,14 +40,14 @@ final class KeycapRenderer {
 		if (scale <= 0) {
 			return;
 		}
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(centerX - labelWidth * scale / 2, centerY - font.lineHeight * scale / 2);
-		graphics.pose().scale(scale);
-		graphics.text(font, text, 0, 0, INK, false);
-		graphics.pose().popMatrix();
+		graphics.pose().pushPose();
+		graphics.pose().translate(centerX - labelWidth * scale / 2, centerY - font.lineHeight * scale / 2, 0);
+		graphics.pose().scale(scale, scale, 1);
+		graphics.drawString(font, text, 0, 0, INK, false);
+		graphics.pose().popPose();
 	}
 
-	private static boolean drawArrow(GuiGraphicsExtractor graphics, char arrow, int x, int y) {
+	private static boolean drawArrow(GuiGraphics graphics, char arrow, int x, int y) {
 		switch (arrow) {
 			case '←', '→' -> {
 				int direction = arrow == '←' ? -1 : 1;
