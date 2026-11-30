@@ -2,9 +2,9 @@ package top.wudji.xplus_keyhints.client.tutorial;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +32,7 @@ import java.util.concurrent.CompletableFuture;
 
 final class PreviewMedia {
 	private static final Logger LOGGER = LoggerFactory.getLogger("xplus_keyhints/media");
-	private static final Identifier TEXTURE_ID = ClientTutorials.id("dynamic/tutorial_preview");
+	private static final ResourceLocation TEXTURE_ID = ClientTutorials.id("dynamic/tutorial_preview");
 	private static final long MAX_FRAME_PIXELS = 4_194_304;
 	private static final long MAX_DECODED_PIXELS = 24_000_000;
 	private static final Path MEDIA_DIRECTORY = TutorialConfig.DIRECTORY.resolve("media").toAbsolutePath().normalize();
@@ -58,7 +58,7 @@ final class PreviewMedia {
 				return CompletableFuture.supplyAsync(() -> decode(resources, path));
 			});
 			if (this.cache.size() > 3) {
-				this.cache.pollFirstEntry();
+				this.cache.remove(this.cache.keySet().iterator().next());
 			}
 		}
 		Decoded ready = this.pending == null ? null : this.pending.getNow(null);
@@ -73,7 +73,7 @@ final class PreviewMedia {
 		return ready != null;
 	}
 
-	void draw(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom) {
+	void draw(GuiGraphics graphics, int left, int top, int right, int bottom) {
 		if (this.texture == null) {
 			return;
 		}
@@ -85,7 +85,8 @@ final class PreviewMedia {
 		int height = Math.max(1, Math.round(this.displayed.height * scale));
 		int x = (left + right - width) / 2;
 		int y = (top + bottom - height) / 2;
-		graphics.blit(TEXTURE_ID, x, y, x + width, y + height, 0, 1, 0, 1);
+		graphics.blit(TEXTURE_ID, x, y, width, height, 0, 0,
+				this.displayed.width, this.displayed.height, this.displayed.width, this.displayed.height);
 	}
 
 	void close() {
@@ -122,11 +123,13 @@ final class PreviewMedia {
 		NativeImage pixels = this.texture == null ? new NativeImage(width, height, false) : this.texture.getPixels();
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
-				pixels.setPixel(x, y, frame[y * width + x]);
+				int argb = frame[y * width + x];
+				int abgr = (argb & 0xff00ff00) | ((argb >>> 16) & 0xff) | ((argb & 0xff) << 16);
+				pixels.setPixelRGBA(x, y, abgr);
 			}
 		}
 		if (this.texture == null) {
-			this.texture = new DynamicTexture(() -> "XPlus KeyHints preview", pixels);
+			this.texture = new DynamicTexture(pixels);
 			this.client.getTextureManager().register(TEXTURE_ID, this.texture);
 		} else {
 			this.texture.upload();
@@ -161,7 +164,7 @@ final class PreviewMedia {
 
 	private static InputStream open(ResourceManager resources, String path) throws IOException {
 		if (path.contains(":")) {
-			Identifier id = Identifier.tryParse(path);
+			ResourceLocation id = ResourceLocation.tryParse(path);
 			if (id == null) {
 				throw new IOException("Invalid resource ID " + path);
 			}
