@@ -11,14 +11,14 @@ import top.wudji.xplus_keyhints.client.KeyHintsButton;
 
 import java.util.List;
 
-final class KeyDebugScreen extends Screen {
+public final class KeyDebugScreen extends Screen {
 	private static final int ROW_HEIGHT = 33;
 	private static final int LIST_TOP = 68;
 
 	private final Screen parent;
 	private int scroll;
 
-	KeyDebugScreen(Screen parent) {
+	public KeyDebugScreen(Screen parent) {
 		super(Component.translatable("xplus_keyhints.debug"));
 		this.parent = parent;
 	}

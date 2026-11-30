@@ -1,10 +1,11 @@
 package top.wudji.xplus_keyhints.client;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import top.wudji.xplus_keyhints.XPlusKeyHints;
 import top.wudji.xplus_keyhints.client.debug.KeyListener;
 import top.wudji.xplus_keyhints.client.tutorial.TutorialPages;
@@ -23,12 +24,12 @@ public final class ClientTutorials {
 	public static void initialize() {
 		TutorialConfig.installDefaults();
 		seenPlayers = new SeenPlayers(TutorialConfig.DIRECTORY.resolve("seen_players.json"));
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> pending = true);
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+		NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> pending = true);
+		NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
 			pending = false;
 			KeyListener.clearHeldKeys();
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(ClientTutorials::tick);
+		NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> tick(Minecraft.getInstance()));
 	}
 
 	private static void tick(Minecraft client) {

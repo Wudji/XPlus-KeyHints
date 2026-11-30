@@ -66,7 +66,7 @@ public final class KeyListener {
 			HELD_KEYS.remove(key);
 		}
 		List<String> bindings = RegisteredBindings.read(client).entrySet().stream()
-				.filter(entry -> entry.getValue().keys().contains(key) && chord.containsAll(entry.getValue().keys()))
+				.filter(entry -> entry.getValue().matches(key, chord))
 				.map(Map.Entry::getKey)
 				.toList();
 		HISTORY.addFirst(new Entry(pressed, key.getName(), chord.stream().map(InputConstants.Key::getName).toList(), bindings));
