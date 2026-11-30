@@ -3,7 +3,7 @@ package top.wudji.xplus_keyhints.client.debug;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
+import org.lwjgl.glfw.GLFW;
 import top.wudji.xplus_keyhints.client.hotkey.RegisteredBindings;
 
 import java.util.ArrayDeque;
@@ -41,14 +41,14 @@ public final class KeyListener {
 		}
 	}
 
-	public static void observe(Minecraft client, long window, int action, KeyEvent event) {
-		if (!listening || window == 0 || window != client.getWindow().handle() || !validScene(client)) {
+	public static void observe(Minecraft client, long window, int action, int keyCode, int scanCode, int modifiers) {
+		if (!listening || window == 0 || window != client.getWindow().getWindow() || !validScene(client)) {
 			return;
 		}
 		if (action != InputConstants.PRESS && action != InputConstants.RELEASE) {
 			return;
 		}
-		InputConstants.Key key = InputConstants.getKey(event);
+		InputConstants.Key key = InputConstants.getKey(keyCode, scanCode);
 		if (key.equals(InputConstants.UNKNOWN)) {
 			return;
 		}
@@ -58,15 +58,15 @@ public final class KeyListener {
 		}
 		Set<InputConstants.Key> chord = new LinkedHashSet<>(HELD_KEYS);
 		chord.add(key);
-		addModifier(chord, event.modifiers(), InputConstants.MOD_CONTROL, "control");
-		addModifier(chord, event.modifiers(), InputConstants.MOD_SHIFT, "shift");
-		addModifier(chord, event.modifiers(), InputConstants.MOD_ALT, "alt");
-		addModifier(chord, event.modifiers(), InputConstants.MOD_SUPER, "win");
+		addModifier(chord, modifiers, GLFW.GLFW_MOD_CONTROL, "control");
+		addModifier(chord, modifiers, GLFW.GLFW_MOD_SHIFT, "shift");
+		addModifier(chord, modifiers, GLFW.GLFW_MOD_ALT, "alt");
+		addModifier(chord, modifiers, GLFW.GLFW_MOD_SUPER, "win");
 		if (!pressed) {
 			HELD_KEYS.remove(key);
 		}
 		List<String> bindings = RegisteredBindings.read(client).entrySet().stream()
-				.filter(entry -> entry.getValue().keys().contains(key) && chord.containsAll(entry.getValue().keys()))
+				.filter(entry -> entry.getValue().matches(key, chord))
 				.map(Map.Entry::getKey)
 				.toList();
 		HISTORY.addFirst(new Entry(pressed, key.getName(), chord.stream().map(InputConstants.Key::getName).toList(), bindings));
@@ -87,10 +87,10 @@ public final class KeyListener {
 	}
 
 	private static boolean validScene(Minecraft client) {
-		if (!client.isWindowActive() || client.gui.overlay() != null) {
+		if (!client.isWindowActive() || client.getOverlay() != null) {
 			return false;
 		}
-		Screen screen = client.gui.screen();
+		Screen screen = client.screen;
 		return screen instanceof KeyDebugScreen || (screen == null && client.level != null && client.player != null);
 	}
 

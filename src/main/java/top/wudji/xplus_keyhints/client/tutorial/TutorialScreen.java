@@ -1,7 +1,7 @@
 package top.wudji.xplus_keyhints.client.tutorial;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -129,7 +129,7 @@ public final class TutorialScreen extends Screen {
 				TutorialPages.Hint hint = hints.get(first + column);
 				int textWidth = this.cardWidth - 18;
 				List<Chip> chips = this.layoutChips(hint, textWidth, 6);
-				Chip lastChip = chips.getLast();
+				Chip lastChip = chips.get(chips.size() - 1);
 				int chipWidth = lastChip.x + lastChip.width;
 				boolean inline = lastChip.y == 6 && chipWidth <= textWidth * 0.52f;
 				int labelWidth = inline ? textWidth - chipWidth - 6 : textWidth;
@@ -142,7 +142,7 @@ public final class TutorialScreen extends Screen {
 				int chipOffset = inline ? textWidth - chipWidth : 0;
 				if (!inline) {
 					chips = this.layoutChips(hint, textWidth, descriptionEnd + 3);
-					height = chips.getLast().y + CHIP_HEIGHT + 6;
+					height = chips.get(chips.size() - 1).y + CHIP_HEIGHT + 6;
 				}
 				int left = this.margin + column * (this.cardWidth + GAP);
 				row.add(new Card(hint, left, rowTop, height, names, descriptions, descriptionY, chips, chipOffset));
@@ -195,7 +195,7 @@ public final class TutorialScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void renderBackground(GuiGraphics graphics) {
 		graphics.fillGradient(0, 0, this.width, this.height, 0xff292830, 0xff161920);
 		for (int x = 0; x < this.width; x += 16) {
 			graphics.fill(x, 0, x + 1, this.height, 0x15d9c59f);
@@ -208,7 +208,8 @@ public final class TutorialScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		this.renderBackground(graphics);
 		long now = millis();
 		int areaWidth = this.width - 2 * this.margin;
 		float keyboardWidth = KeyboardLayout.width(this.numpad);
@@ -231,7 +232,7 @@ public final class TutorialScreen extends Screen {
 		this.drawKeyboard(graphics, keys);
 		this.drawPreview(graphics, areaWidth);
 		this.drawCards(graphics);
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		super.render(graphics, mouseX, mouseY, partialTick);
 
 		float enter = Mth.clamp((now - this.openedAt) / 190.0f, 0, 1);
 		float page = Mth.clamp((now - this.pageChangedAt) / 155.0f, 0, 1);
@@ -284,20 +285,20 @@ public final class TutorialScreen extends Screen {
 		this.keepHintUntil = now + 95;
 	}
 
-	private void drawTitle(GuiGraphicsExtractor graphics) {
+	private void drawTitle(GuiGraphics graphics) {
 		int maxWidth = Math.max(30, (this.width - 2 * this.margin - 125) * 2 / 3);
 		String title = this.font.plainSubstrByWidth(this.page().title().getString(), maxWidth);
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(this.margin + 2, 13);
-		graphics.pose().scale(1.5f);
-		graphics.text(this.font, title, 0, 0, 0xfff8e9c6, false);
-		graphics.pose().popMatrix();
+		graphics.pose().pushPose();
+		graphics.pose().translate(this.margin + 2, 13, 0);
+		graphics.pose().scale(1.5f, 1.5f, 1);
+		graphics.drawString(this.font, title, 0, 0, 0xfff8e9c6, false);
+		graphics.pose().popPose();
 	}
 
-	private void drawKeyboard(GuiGraphicsExtractor graphics, List<KeyboardLayout.PlacedKey> keys) {
+	private void drawKeyboard(GuiGraphics graphics, List<KeyboardLayout.PlacedKey> keys) {
 		int left = keys.stream().mapToInt(KeyboardLayout.PlacedKey::left).min().orElseThrow() - 4;
 		int right = keys.stream().mapToInt(KeyboardLayout.PlacedKey::right).max().orElseThrow() + 4;
-		int top = keys.getFirst().top() - 4;
+		int top = keys.get(0).top() - 4;
 		int bottom = keys.stream().mapToInt(KeyboardLayout.PlacedKey::bottom).max().orElseThrow() + 4;
 		graphics.fill(left + 2, top + 2, right + 2, bottom + 2, 0xff12131a);
 		graphics.fill(left, top, right, bottom, 0xff34313a);
@@ -310,7 +311,7 @@ public final class TutorialScreen extends Screen {
 		}
 	}
 
-	private void drawPreview(GuiGraphicsExtractor graphics, int areaWidth) {
+	private void drawPreview(GuiGraphics graphics, int areaWidth) {
 		if (this.revealed < 0.08f) {
 			return;
 		}
@@ -327,7 +328,7 @@ public final class TutorialScreen extends Screen {
 		graphics.disableScissor();
 	}
 
-	private void drawCards(GuiGraphicsExtractor graphics) {
+	private void drawCards(GuiGraphics graphics) {
 		graphics.enableScissor(this.margin, this.cardTop, this.width - this.margin + 2, this.cardBottom);
 		for (Card card : this.cards) {
 			int top = this.cardTop + card.top - this.scroll;
@@ -342,19 +343,19 @@ public final class TutorialScreen extends Screen {
 			graphics.fill(card.left, top, right, top + 2, highlighted ? 0xffc08a39 : 0xffb6a68d);
 			int y = top + 8;
 			for (FormattedCharSequence name : card.names) {
-				graphics.text(this.font, name, card.left + 8, y, INK, false);
+				graphics.drawString(this.font, name, card.left + 8, y, INK, false);
 				y += this.font.lineHeight;
 			}
 			y = top + card.descriptionY;
 			for (FormattedCharSequence description : card.descriptions) {
-				graphics.text(this.font, description, card.left + 8, y, 0xff544b43, false);
+				graphics.drawString(this.font, description, card.left + 8, y, 0xff544b43, false);
 				y += this.font.lineHeight;
 			}
 			for (Chip chip : card.chips) {
 				int x = card.left + 8 + card.chipOffset + chip.x;
 				int chipTop = top + chip.y;
 				if (chip.plus) {
-					graphics.text(this.font, "+", x + 2, chipTop + 3, INK, false);
+					graphics.drawString(this.font, "+", x + 2, chipTop + 3, INK, false);
 				} else {
 					KeycapRenderer.draw(graphics, this.font, chip.label, x, chipTop, x + chip.width,
 							chipTop + CHIP_HEIGHT, true, highlighted);
@@ -386,12 +387,12 @@ public final class TutorialScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+	public boolean mouseScrolled(double x, double y, double scrollY) {
 		if (y >= this.cardTop && y < this.cardBottom && this.maxScroll() > 0) {
 			this.scroll = Mth.clamp(this.scroll - (int) Math.round(scrollY * 26), 0, this.maxScroll());
 			return true;
 		}
-		return super.mouseScrolled(x, y, scrollX, scrollY);
+		return super.mouseScrolled(x, y, scrollY);
 	}
 
 	@Override

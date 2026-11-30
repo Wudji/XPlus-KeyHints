@@ -1,10 +1,11 @@
 package top.wudji.xplus_keyhints.client;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
 import top.wudji.xplus_keyhints.XPlusKeyHints;
 import top.wudji.xplus_keyhints.client.debug.KeyListener;
 import top.wudji.xplus_keyhints.client.tutorial.TutorialPages;
@@ -23,18 +24,22 @@ public final class ClientTutorials {
 	public static void initialize() {
 		TutorialConfig.installDefaults();
 		seenPlayers = new SeenPlayers(TutorialConfig.DIRECTORY.resolve("seen_players.json"));
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> pending = true);
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> pending = true);
+		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
 			pending = false;
 			KeyListener.clearHeldKeys();
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(ClientTutorials::tick);
+		MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+			if (event.phase == TickEvent.Phase.END) {
+				tick(Minecraft.getInstance());
+			}
+		});
 	}
 
 	private static void tick(Minecraft client) {
 		KeyListener.tick(client);
 		if (!pending || client.player == null || client.level == null
-				|| client.gui.screen() != null || client.gui.overlay() != null) {
+				|| client.screen != null || client.getOverlay() != null) {
 			return;
 		}
 		pending = false;
@@ -58,17 +63,17 @@ public final class ClientTutorials {
 			if (completed && !preview && playerId != null && !isDeveloper(client, config)) {
 				seenPlayers.mark(playerId);
 			}
-			client.gui.setScreen(parent);
+			client.setScreen(parent);
 		};
-		client.gui.setScreen(new TutorialScreen(TutorialPages.resolve(client, config), close));
+		client.setScreen(new TutorialScreen(TutorialPages.resolve(client, config), close));
 	}
 
 	private static boolean isDeveloper(Minecraft client, TutorialConfig config) {
 		return client.player != null && !config.developerId().isEmpty()
-				&& config.developerId().equalsIgnoreCase(client.player.getGameProfile().name());
+				&& config.developerId().equalsIgnoreCase(client.player.getGameProfile().getName());
 	}
 
-	public static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(XPlusKeyHints.MOD_ID, path);
+	public static ResourceLocation id(String path) {
+		return new ResourceLocation(XPlusKeyHints.MOD_ID, path);
 	}
 }

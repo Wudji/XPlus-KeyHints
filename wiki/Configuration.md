@@ -35,7 +35,7 @@ Put your own images and GIFs in `media/`. Existing configuration files are kept 
 
 | Field | Type | Purpose |
 | --- | --- | --- |
-| `binding` | String | An action ID registered by Minecraft, another Fabric mod, or MaLiLib. The tutorial reads the player's current key or combination for this action. |
+| `binding` | String | An action ID registered by Minecraft or another mod. The tutorial reads the player's current key or combination for this action. |
 | `keys` | Array of strings | Fixed keys for a manual hint. With `binding`, these are additional keys shown alongside the current binding. |
 | `name` | String | Literal action name. For a registered action, it can replace the game's action name in the tutorial. |
 | `nameKey` | String | Optional translation key for the action name. |
@@ -51,9 +51,7 @@ For fixed key hints, `["K"]`, `["Ctrl", "K"]`, and `["Ctrl+K"]` are valid forms.
 
 Add a hint with `binding` set to the action ID. For example, `key.sprint` follows any changes the player makes to the sprint key in Controls. Add `name` and `description` to give the action a different name and description in the tutorial.
 
-If you do not know the action ID, open the mod's debug page in Mod Menu, select **Start Listening**, and press the key in the game. Return to the debug page to read the registered action ID.
-
-For shortcuts from a mod that uses MaLiLib, use its action ID in the form `malilib:<mod name>/<hotkey name>`. For example, Litematica's settings shortcut uses `malilib:Litematica/openGuiSettings`. Keep the capitalization shown in the debug screen.
+If you do not know the action ID, open the mod's debug page in the Mods menu, select **Start Listening**, and press the key in the game. Return to the debug page to read the registered action ID.
 
 ### 2. Describe an unregistered shortcut
 
