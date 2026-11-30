@@ -16,7 +16,7 @@ Place the mod JAR in your instance's `mods/` folder. Install Fabric Loader and F
 ## Configuration Options
 
 - **Tutorial pages.** Choose how many pages to show, give them titles, and arrange their key hints.
-- **Live key bindings.** Display the player's current keys for Minecraft and other Fabric mods. Customize each action's displayed name and description.
+- **Live key bindings.** Display the player's current keys for Minecraft, other Fabric mods, and shortcuts registered through MaLiLib. Customize each action's displayed name and description.
 - **Custom shortcuts.** Show single keys or combinations such as `Ctrl + K`, including shortcuts that do not appear in Minecraft's Controls menu.
 - **Translations.** Provide localized page titles, action names, and descriptions that follow the player's game language.
 - **Image and GIF previews.** Attach a demonstration to a hint. It appears when the player hovers over the keycap or the hint card. The mod includes previews for Jump, Sprint, Open Inventory, and Open Chat.

@@ -1,16 +1,14 @@
 package top.wudji.xplus_keyhints.client.tutorial;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import top.wudji.xplus_keyhints.client.TutorialConfig;
+import top.wudji.xplus_keyhints.client.hotkey.RegisteredBindings;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -24,36 +22,34 @@ public final class TutorialPages {
 	}
 
 	public static List<Page> resolve(Minecraft client, TutorialConfig config) {
-		Map<String, KeyMapping> mappings = new HashMap<>();
-		for (KeyMapping mapping : client.options.keyMappings) {
-			mappings.putIfAbsent(mapping.getName(), mapping);
-		}
+		Map<String, RegisteredBindings.Binding> bindings = RegisteredBindings.read(client);
 		TutorialConfig.Translations translations = config.translations(client.getLanguageManager().getSelected());
 		List<Page> pages = new ArrayList<>();
 		for (TutorialConfig.Page page : config.pages()) {
 			String title = translations.text(page.nameKey(), page.name());
-			List<Hint> hints = page.hints().stream().map(hint -> resolve(hint, mappings, translations)).toList();
+			List<Hint> hints = page.hints().stream().map(hint -> resolve(hint, bindings, translations)).toList();
 			pages.add(new Page(title.isBlank() ? Component.translatable("xplus_keyhints.tutorial") : Component.literal(title), hints));
 		}
 		return List.copyOf(pages);
 	}
 
-	private static Hint resolve(TutorialConfig.Hint hint, Map<String, KeyMapping> mappings,
+	private static Hint resolve(TutorialConfig.Hint hint, Map<String, RegisteredBindings.Binding> bindings,
 								TutorialConfig.Translations translations) {
 		String binding = hint.binding() == null ? "" : hint.binding().strip();
-		KeyMapping mapping = mappings.get(binding);
+		RegisteredBindings.Binding registered = bindings.get(binding);
 		String name = translations.text(hint.nameKey(), hint.name());
 		String description = translations.text(hint.descriptionKey(), hint.description());
 		Component label = Component.literal(name);
 		if (name.isBlank() && !binding.isEmpty()) {
-			label = Component.translatable(binding);
+			label = registered == null ? Component.translatable(binding) : registered.name();
 		}
-		List<InputConstants.Key> keys = resolveKeys(hint.keys(), binding, mapping);
+		List<InputConstants.Key> keys = resolveKeys(hint.keys(), binding, registered);
 		return new Hint(label, Component.literal(description), keys, hint.preview());
 	}
 
-	private static List<InputConstants.Key> resolveKeys(List<String> configured, String binding, KeyMapping mapping) {
-		if (!binding.isEmpty() && (mapping == null || mapping.isUnbound())) {
+	private static List<InputConstants.Key> resolveKeys(List<String> configured, String binding,
+													  RegisteredBindings.Binding registered) {
+		if (!binding.isEmpty() && (registered == null || registered.keys().isEmpty())) {
 			return List.of();
 		}
 		Set<InputConstants.Key> keys = new LinkedHashSet<>();
@@ -73,8 +69,8 @@ public final class TutorialPages {
 				}
 			}
 		}
-		if (mapping != null) {
-			keys.add(KeyMappingHelper.getBoundKeyOf(mapping));
+		if (registered != null) {
+			keys.addAll(registered.keys());
 		}
 		return List.copyOf(keys);
 	}
