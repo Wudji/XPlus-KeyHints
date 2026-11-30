@@ -3,7 +3,7 @@ package top.wudji.xplus_keyhints.client;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
-import net.fabricmc.loader.api.FabricLoader;
+import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 
 public record TutorialConfig(String developerId, String defaultLanguage, List<Page> pages) {
-	public static final Path DIRECTORY = FabricLoader.getInstance().getConfigDir().resolve("xplus_keyhint");
+	public static final Path DIRECTORY = FMLPaths.CONFIGDIR.get().resolve("xplus_keyhint");
 	private static final String DEFAULTS = "/assets/xplus_keyhints/default_config/";
 	private static final String TUTORIAL_FILE = "tutorial.json";
 	private static final Gson GSON = new Gson();

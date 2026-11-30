@@ -21,7 +21,7 @@ public abstract class ControlsScreenMixin extends OptionsSubScreen {
 	@Inject(method = "addOptions", at = @At(value = "INVOKE", shift = At.Shift.AFTER, target =
 			"Lnet/minecraft/client/gui/components/OptionsList;addSmall(Lnet/minecraft/client/gui/components/AbstractWidget;Lnet/minecraft/client/gui/components/AbstractWidget;)V"))
 	private void xplus_keyhints$addTutorialButton(CallbackInfo callback) {
-		this.list.addBig(new KeyHintsButton(0, 0, 200, Component.translatable("xplus_keyhints.tutorial"),
-				"controls", false, button -> ClientTutorials.open(this, false)));
+		this.list.addSmall(new KeyHintsButton(0, 0, 150, Component.translatable("xplus_keyhints.tutorial"),
+				"controls", false, button -> ClientTutorials.open(this, false)), null);
 	}
 }

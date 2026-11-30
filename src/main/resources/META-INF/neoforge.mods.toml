@@ -1,0 +1,19 @@
+license="GPL-3.0"
+
+[[mods]]
+modId="xplus_keyhints"
+version="${version}"
+displayName="XPlus KeyHints"
+authors="Wudji"
+description="A configurable keyboard tutorial for Minecraft modpacks."
+logoFile="assets/xplus_keyhints/icon.png"
+
+[[mixins]]
+config="xplus_keyhints.mixins.json"
+
+[[dependencies.xplus_keyhints]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.11]"
+ordering="NONE"
+side="CLIENT"

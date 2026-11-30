@@ -66,7 +66,7 @@ public final class KeyListener {
 			HELD_KEYS.remove(key);
 		}
 		List<String> bindings = RegisteredBindings.read(client).entrySet().stream()
-				.filter(entry -> entry.getValue().keys().contains(key) && chord.containsAll(entry.getValue().keys()))
+				.filter(entry -> entry.getValue().matches(key, chord))
 				.map(Map.Entry::getKey)
 				.toList();
 		HISTORY.addFirst(new Entry(pressed, key.getName(), chord.stream().map(InputConstants.Key::getName).toList(), bindings));
@@ -87,10 +87,10 @@ public final class KeyListener {
 	}
 
 	private static boolean validScene(Minecraft client) {
-		if (!client.isWindowActive() || client.gui.overlay() != null) {
+		if (!client.isWindowActive() || client.getOverlay() != null) {
 			return false;
 		}
-		Screen screen = client.gui.screen();
+		Screen screen = client.screen;
 		return screen instanceof KeyDebugScreen || (screen == null && client.level != null && client.player != null);
 	}
 
