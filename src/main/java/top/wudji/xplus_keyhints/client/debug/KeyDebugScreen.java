@@ -1,9 +1,8 @@
 package top.wudji.xplus_keyhints.client.debug;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import top.wudji.xplus_keyhints.client.ClientTutorials;
@@ -11,14 +10,14 @@ import top.wudji.xplus_keyhints.client.KeyHintsButton;
 
 import java.util.List;
 
-final class KeyDebugScreen extends Screen {
+public final class KeyDebugScreen extends Screen {
 	private static final int ROW_HEIGHT = 33;
 	private static final int LIST_TOP = 68;
 
 	private final Screen parent;
 	private int scroll;
 
-	KeyDebugScreen(Screen parent) {
+	public KeyDebugScreen(Screen parent) {
 		super(Component.translatable("xplus_keyhints.debug"));
 		this.parent = parent;
 	}
@@ -43,7 +42,7 @@ final class KeyDebugScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.gui.setScreen(this.parent);
+		this.minecraft.setScreen(this.parent);
 	}
 
 	@Override
@@ -52,13 +51,14 @@ final class KeyDebugScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void renderBackground(GuiGraphics graphics) {
 		graphics.fillGradient(0, 0, this.width, this.height, 0xff1d2028, 0xff12151a);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		graphics.centeredText(this.font, this.title, this.width / 2, 19, 0xfff2e5c9);
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		this.renderBackground(graphics);
+		graphics.drawCenteredString(this.font, this.title, this.width / 2, 19, 0xfff2e5c9);
 		List<KeyListener.Entry> entries = KeyListener.entries();
 		this.scroll = Mth.clamp(this.scroll, 0, this.maxScroll(entries.size()));
 		int left = this.listLeft();
@@ -82,39 +82,39 @@ final class KeyDebugScreen extends Screen {
 					detail += "   /   " + String.join(", ", entry.bindings());
 				}
 				int textWidth = right - left - 16;
-				graphics.text(this.font, this.font.plainSubstrByWidth(event + "   " + entry.key(), textWidth),
+				graphics.drawString(this.font, this.font.plainSubstrByWidth(event + "   " + entry.key(), textWidth),
 						left + 8, top + 6, 0xfff3e0aa, false);
-				graphics.text(this.font, this.font.plainSubstrByWidth(detail, textWidth),
+				graphics.drawString(this.font, this.font.plainSubstrByWidth(detail, textWidth),
 						left + 8, top + 18, 0xffc5cbd8, false);
 			}
 			graphics.disableScissor();
 		}
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		super.render(graphics, mouseX, mouseY, partialTick);
 	}
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+	public boolean mouseScrolled(double x, double y, double scrollY) {
 		if (y >= LIST_TOP && y < this.height - 14) {
 			this.scroll = Mth.clamp(this.scroll - (int) Math.round(scrollY * ROW_HEIGHT), 0,
 					this.maxScroll(KeyListener.entries().size()));
 			return true;
 		}
-		return super.mouseScrolled(x, y, scrollX, scrollY);
+		return super.mouseScrolled(x, y, scrollY);
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent click, boolean doubleClick) {
+	public boolean mouseClicked(double x, double y, int button) {
 		List<KeyListener.Entry> entries = KeyListener.entries();
 		int left = this.listLeft();
-		if (click.button() == InputConstants.MOUSE_BUTTON_LEFT && click.x() >= left && click.x() < this.width - left
-				&& click.y() >= LIST_TOP && click.y() < this.height - 14) {
-			int row = ((int) click.y() - LIST_TOP + this.scroll) / ROW_HEIGHT;
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && x >= left && x < this.width - left
+				&& y >= LIST_TOP && y < this.height - 14) {
+			int row = ((int) y - LIST_TOP + this.scroll) / ROW_HEIGHT;
 			if (row < entries.size()) {
 				this.minecraft.keyboardHandler.setClipboard(String.join("+", entries.get(row).chord()));
 				return true;
 			}
 		}
-		return super.mouseClicked(click, doubleClick);
+		return super.mouseClicked(x, y, button);
 	}
 
 	private int listLeft() {

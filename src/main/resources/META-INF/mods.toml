@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="GPL-3.0"
+
+[[mods]]
+modId="xplus_keyhints"
+version="${version}"
+displayName="XPlus KeyHints"
+authors="Wudji"
+description="A configurable keyboard tutorial for Minecraft modpacks."
+logoFile="assets/xplus_keyhints/icon.png"
+displayTest="IGNORE_ALL_VERSION"
+
+[[dependencies.xplus_keyhints]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="CLIENT"
