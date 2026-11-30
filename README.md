@@ -7,6 +7,7 @@ The reason I made this mod is that players kept asking me about the key bindings
 <div align="center">
 <img height="556" width="1000" src="wiki/showcase.gif"/>
 </div>
+
 ## Links
 
 | Link Type    | Link                                                        |
