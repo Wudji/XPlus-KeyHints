@@ -1,18 +1,15 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 	id 'maven-publish'
 }
 
 repositories {
 	maven {
-		name = 'Terraformers'
-		url = 'https://maven.terraformersmc.com/releases/'
-	}
-	maven {
 		name = 'Modrinth'
 		url = 'https://api.modrinth.com/maven'
 		content {
 			includeModule 'maven.modrinth', 'malilib'
+			includeModule 'maven.modrinth', 'modmenu'
 		}
 	}
 	// Add repositories to retrieve artifacts from in here.
@@ -25,13 +22,14 @@ repositories {
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-	runtimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-	compileOnly("maven.modrinth:malilib:${project.malilib_version}") {
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	modCompileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
+	modRuntimeOnly "maven.modrinth:modmenu:${project.modmenu_version}"
+	modCompileOnly("maven.modrinth:malilib:${project.malilib_version}") {
 		transitive = false
 	}
 }
@@ -46,23 +44,24 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	it.options.release = 21
 }
 
 java {
+	toolchain.languageVersion = JavaLanguageVersion.of(21)
 	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
 	// if it is present.
 	// If you remove this line, sources will not be generated.
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
 }
 
 def archiveStem = "xplus-keyhints-${project.version}-fabric-mc${project.minecraft_version}"
 
 jar {
-	archiveFileName = "${archiveStem}.jar"
+	archiveFileName = "${archiveStem}-dev.jar"
 	def projectName = project.name
 	inputs.property "projectName", projectName
 
@@ -72,6 +71,14 @@ jar {
 }
 
 tasks.named('sourcesJar', Jar) {
+	archiveFileName = "${archiveStem}-dev-sources.jar"
+}
+
+tasks.named('remapJar') {
+	archiveFileName = "${archiveStem}.jar"
+}
+
+tasks.named('remapSourcesJar') {
 	archiveFileName = "${archiveStem}-sources.jar"
 }
 
