@@ -2,6 +2,11 @@
 
 XPlus KeyHints is a client-side keyboard tutorial for Minecraft 26.3 on Fabric. It opens when a player first enters a world. After they finish or skip it, the mod remembers that they have seen it. Players can reopen it from **Options → Controls → Key Hints**.
 
+<div align="center">
+<img height="556" width="1000" src="wiki/showcase.gif"/>
+</div>
+
+
 ## Installation
 
 Place the mod JAR in your instance's `mods/` folder. Install Fabric Loader and Fabric API for Minecraft 26.3. Mod Menu is optional.

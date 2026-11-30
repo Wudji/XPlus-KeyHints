@@ -74,9 +74,13 @@ The following resource IDs can be used directly.
 
 To add sprint and chat previews to an existing configuration, add the corresponding `preview` field to the hints with `binding` set to `key.sprint` and `key.chat`.
 
-### 4. Add pages and translations
+### 4. Configuration example
 
-Copy a page object inside `pages` to add a page. Set the page title with `name` or use `nameKey` to read the title from a language file. The following example contains two pages and uses both binding types.
+This example creates two pages, **Movement** and **Other controls**. It uses the player's current bindings for Sprint and Open Chat, and a fixed shortcut for Toggle Shaders.
+
+#### 1. Set up the pages and hints
+
+Save the following example as `config/xplus_keyhint/tutorial.json`. To adapt an existing tutorial, copy the page objects you want into its `pages` array. The array order determines which page appears first.
 
 ```json
 {
@@ -116,7 +120,17 @@ Copy a page object inside `pages` to add a page. Set the page title with `name` 
 }
 ```
 
-Each language file is a flat JSON object whose keys map to strings. Add or update these entries in `config/xplus_keyhint/lang/en_us.json`.
+In this example, an empty `developerId` uses the normal first-entry behavior. The tutorial stops opening automatically after the player finishes or skips it.
+
+| Hint | Where its keys come from | Where its preview comes from |
+| --- | --- | --- |
+| **Sprint** | `key.sprint` reads the player's current Sprint binding. If they rebind it to `R`, reopening the tutorial highlights `R`. | The bundled `sprint.gif`. |
+| **Open Chat** | `key.chat` reads the player's current Open Chat binding. | The bundled `chat.gif`. |
+| **Toggle Shaders** | The `keys` array displays `Ctrl + K`. Edit the array to match the shortcut used by your shader mod. | Put your recording at `config/xplus_keyhint/media/shaders.gif`. |
+
+#### 2. Add the display text
+
+Add these entries to `config/xplus_keyhint/lang/en_us.json`. If that file already contains translations, merge the three entries into its existing JSON object.
 
 ```json
 {
@@ -126,4 +140,8 @@ Each language file is a flat JSON object whose keys map to strings. Add or updat
 }
 ```
 
-To support another language, create a file named after its Minecraft language code and use the same keys. For each value, the tutorial checks the current game language, then `defaultLanguage`, then the literal text in `tutorial.json`. A registered hint with no configured action name uses the game's action name.
+The `page.movement` entry supplies the first page title. The `shaders.name` and `shaders.description` entries supply the text on the shader hint. To translate them, create a file such as `lang/fr_fr.json` and use the same keys with French text. If the current language omits a key, the tutorial tries `en_us` from `defaultLanguage`, then the literal text in `tutorial.json` when available. A registered hint with no configured name uses the game's action name.
+
+#### 3. Check the result in Minecraft
+
+Open **Options → Controls → Key Hints**. Hover over the Sprint card on **Movement** to play its GIF. On **Other controls**, hover over **Toggle Shaders** to see `Ctrl` and `K` highlight together and play your GIF. Reopen the tutorial after any further configuration edits.
