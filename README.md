@@ -4,7 +4,7 @@ XPlus KeyHints is a client-side keyboard tutorial for Minecraft 26.3 on Fabric. 
 
 ## Installation
 
-Place the mod JAR in your instance's `mods/` folder. Install Fabric Loader, Fabric API, and Fabric Language Kotlin for Minecraft 26.3. Mod Menu is optional.
+Place the mod JAR in your instance's `mods/` folder. Install Fabric Loader and Fabric API for Minecraft 26.3. Mod Menu is optional.
 
 ## Configuration Options
 
