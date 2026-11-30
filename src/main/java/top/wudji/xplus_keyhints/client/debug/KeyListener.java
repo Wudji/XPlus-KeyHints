@@ -1,17 +1,16 @@
 package top.wudji.xplus_keyhints.client.debug;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
+import top.wudji.xplus_keyhints.client.hotkey.RegisteredBindings;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public final class KeyListener {
@@ -66,12 +65,10 @@ public final class KeyListener {
 		if (!pressed) {
 			HELD_KEYS.remove(key);
 		}
-		List<String> bindings = new ArrayList<>();
-		for (KeyMapping mapping : client.options.keyMappings) {
-			if (key.equals(KeyMappingHelper.getBoundKeyOf(mapping))) {
-				bindings.add(mapping.getName());
-			}
-		}
+		List<String> bindings = RegisteredBindings.read(client).entrySet().stream()
+				.filter(entry -> entry.getValue().keys().contains(key) && chord.containsAll(entry.getValue().keys()))
+				.map(Map.Entry::getKey)
+				.toList();
 		HISTORY.addFirst(new Entry(pressed, key.getName(), chord.stream().map(InputConstants.Key::getName).toList(), bindings));
 		if (HISTORY.size() > HISTORY_SIZE) {
 			HISTORY.removeLast();
