@@ -11,7 +11,7 @@ The reason I made this mod is that players kept asking me about the key bindings
 
 ## Installation
 
-Place the mod JAR in your instance's `mods/` folder. Install Fabric Loader and Fabric API for Minecraft 26.3. Mod Menu is optional.
+Place the mod JAR in your instance's `mods/` folder. Install Fabric Loader and Fabric API for Minecraft 26.1.2. Mod Menu is optional.
 
 ## Configuration Options
 

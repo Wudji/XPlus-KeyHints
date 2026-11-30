@@ -87,10 +87,10 @@ public final class KeyListener {
 	}
 
 	private static boolean validScene(Minecraft client) {
-		if (!client.isWindowActive() || client.gui.overlay() != null) {
+		if (!client.isWindowActive() || client.getOverlay() != null) {
 			return false;
 		}
-		Screen screen = client.gui.screen();
+		Screen screen = client.screen;
 		return screen instanceof KeyDebugScreen || (screen == null && client.level != null && client.player != null);
 	}
 

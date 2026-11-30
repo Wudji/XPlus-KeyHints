@@ -5,14 +5,11 @@ plugins {
 
 repositories {
 	maven {
-		name = 'Terraformers'
-		url = 'https://maven.terraformersmc.com/releases/'
-	}
-	maven {
 		name = 'Modrinth'
 		url = 'https://api.modrinth.com/maven'
 		content {
 			includeModule 'maven.modrinth', 'malilib'
+			includeModule 'maven.modrinth', 'modmenu'
 		}
 	}
 	// Add repositories to retrieve artifacts from in here.
@@ -29,8 +26,8 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-	runtimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	compileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
+	runtimeOnly "maven.modrinth:modmenu:${project.modmenu_version}"
 	compileOnly("maven.modrinth:malilib:${project.malilib_version}") {
 		transitive = false
 	}

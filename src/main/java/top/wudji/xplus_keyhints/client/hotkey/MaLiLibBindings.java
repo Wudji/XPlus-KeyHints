@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.event.InputEventHandler;
 import fi.dy.masa.malilib.hotkeys.IHotkey;
 import fi.dy.masa.malilib.hotkeys.KeybindCategory;
-import fi.dy.masa.malilib.util.input.ScanCodes;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -28,10 +27,10 @@ final class MaLiLibBindings {
 	private static List<InputConstants.Key> readKeys(List<Integer> scanCodes) {
 		List<InputConstants.Key> keys = new ArrayList<>(scanCodes.size());
 		for (int scanCode : scanCodes) {
-			if (ScanCodes.isKeyboard(scanCode)) {
-				keys.add(InputConstants.Type.KEYBOARD.getOrCreate(scanCode));
-			} else if (ScanCodes.isMouse(scanCode)) {
-				keys.add(InputConstants.Type.MOUSE.getOrCreate(scanCode + ScanCodes.OFFSET_MOUSE));
+			if (scanCode >= 0) {
+				keys.add(InputConstants.Type.KEYSYM.getOrCreate(scanCode));
+			} else if (scanCode >= -100 && scanCode <= -93) {
+				keys.add(InputConstants.Type.MOUSE.getOrCreate(scanCode + 100));
 			} else {
 				return List.of();
 			}
