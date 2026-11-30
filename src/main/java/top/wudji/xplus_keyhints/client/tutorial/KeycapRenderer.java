@@ -24,9 +24,11 @@ final class KeycapRenderer {
 		}
 		ResourceLocation texture = highlight ? HIGHLIGHT : NORMAL;
 		int edge = Math.min((width - 1) / 2, Math.max(1, height / 6));
-		graphics.blit(texture, left, top, edge, height, 0, 0, EDGE, SIZE, SIZE, SIZE);
-		graphics.blit(texture, left + edge, top, width - 2 * edge, height, EDGE, 0, SIZE - 2 * EDGE, SIZE, SIZE);
-		graphics.blit(texture, right - edge, top, edge, height, SIZE - EDGE, 0, EDGE, SIZE, SIZE);
+		graphics.blit(texture, left, top, edge, height, 0.0f, 0.0f, EDGE, SIZE, SIZE, SIZE);
+		graphics.blit(texture, left + edge, top, width - 2 * edge, height,
+				(float) EDGE, 0.0f, SIZE - 2 * EDGE, SIZE, SIZE, SIZE);
+		graphics.blit(texture, right - edge, top, edge, height,
+				(float) (SIZE - EDGE), 0.0f, EDGE, SIZE, SIZE, SIZE);
 		if (focused) {
 			graphics.fill(left + edge, top + 1, right - edge, top + 2, 0xfffff7ce);
 		}
