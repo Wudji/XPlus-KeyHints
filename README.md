@@ -7,16 +7,30 @@ The reason I made this mod is that players kept asking me about the key bindings
 <div align="center">
 <img height="556" width="1000" src="wiki/showcase.gif"/>
 </div>
+## Links
 
+| Link Type    | Link                                                        |
+| ------------ | ----------------------------------------------------------- |
+| CurseForge   | https://www.curseforge.com/minecraft/mc-mods/xplus-keyhints |
+| Modrinth     | https://modrinth.com/mod/xplus-keyhints                     |
+| MCMOD(ZH_CN) | https://www.mcmod.cn/class/834114.html                      |
 
 ## Installation
 
-Place the mod JAR in your instance's `mods/` folder. Install Fabric Loader and Fabric API for Minecraft 26.3. Mod Menu is optional.
+Install the loader for your Minecraft version. Place the matching XPlus KeyHints JAR and any required mods in your instance's `mods/` folder.
+
+| Minecraft | Required dependency | Optional dependency |
+| --- | --- | --- |
+| Fabric 26.3-1.20.1 | Fabric API | Mod Menu, MaLiLib* |
+| Neoforge 26.3-1.20.1 | — | — |
+| Forge 1.20.1 | — | — |
+
+*XPlus KeyHints supports keys registered by MaLiLib.
 
 ## Configuration Options
 
 - **Tutorial pages.** Choose how many pages to show, give them titles, and arrange their key hints.
-- **Live key bindings.** Display the player's current keys for Minecraft, other Fabric mods, and shortcuts registered through MaLiLib. Customize each action's displayed name and description.
+- **Live key bindings.** Display the player's current keys for Minecraft and other mods. Fabric builds can also read shortcuts registered through MaLiLib. Customize each action's displayed name and description.
 - **Custom shortcuts.** Show single keys or combinations such as `Ctrl + K`, including shortcuts that do not appear in Minecraft's Controls menu.
 - **Translations.** Provide localized page titles, action names, and descriptions that follow the player's game language.
 - **Image and GIF previews.** Attach a demonstration to a hint. It appears when the player hovers over the keycap or the hint card. The mod includes previews for Jump, Sprint, Open Inventory, and Open Chat.
@@ -25,9 +39,9 @@ Place the mod JAR in your instance's `mods/` folder. Install Fabric Loader and F
 
 Configuration files are stored in `config/xplus_keyhint/`. For file formats and step-by-step examples, see the [XPlus KeyHints Wiki](https://github.com/Wudji/XPlus-KeyHints/wiki).
 
-## Mod Menu Integration
+## Debug Screen
 
-The optional Mod Menu debug screen opens the tutorial on demand and captures physical key IDs, key combinations, and matching registered action IDs for use in configuration.
+Open the debug screen from Mod Menu on Fabric or from the built-in Mods menu on NeoForge and Forge. It opens the tutorial on demand and captures physical key IDs, key combinations, and matching registered action IDs for use in configuration.
 
 ## Development
 
