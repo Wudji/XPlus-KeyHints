@@ -1,6 +1,8 @@
 # XPlus KeyHints
 
-XPlus KeyHints is a client-side keyboard tutorial for Minecraft 26.3 on Fabric. It opens when a player first enters a world. After they finish or skip it, the mod remembers that they have seen it. Players can reopen it from **Options → Controls → Key Hints**.
+XPlus KeyHints is a fully configurable client-side Minecraft keyboard tutorial mod. It adds a key hint page which opens when a player first enters a world. After they finish or skip it, the mod remembers that they have seen it. Players can reopen it from **Options → Controls → Key Hints**. 
+
+The reason I made this mod is that players kept asking me about the key bindings in my modpack, and I just couldn't take it anymore, so I made this mod😂.
 
 <div align="center">
 <img height="556" width="1000" src="wiki/showcase.gif"/>
@@ -29,4 +31,4 @@ The optional Mod Menu debug screen opens the tutorial on demand and captures phy
 
 ## Development
 
-Use Java 25. Run `./gradlew build` to build the mod or `./gradlew runClient` to start the development client. On Windows, use `.\gradlew.bat`. The editable SVG artwork is in `art/`.
+Run `./gradlew build` to build the mod or `./gradlew runClient` to start the development client. On Windows, use `.\gradlew.bat`. The editable SVG artwork is in `art/`.
