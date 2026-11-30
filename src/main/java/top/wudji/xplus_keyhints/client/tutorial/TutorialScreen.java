@@ -1,0 +1,442 @@
+package top.wudji.xplus_keyhints.client.tutorial;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import top.wudji.xplus_keyhints.client.KeyHintsButton;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+public final class TutorialScreen extends Screen {
+	private static final int BACKGROUND = 0xff1c1d26;
+	private static final int INK = 0xff322d2c;
+	private static final int PAPER = 0xffe1d6bd;
+	private static final int PAPER_FOCUS = 0xfff3e1b7;
+	private static final int GAP = 6;
+	private static final int CHIP_HEIGHT = 14;
+
+	private final List<TutorialPages.Page> pages;
+	private final Consumer<Boolean> close;
+	private final long openedAt = millis();
+	private final List<Card> cards = new ArrayList<>();
+	private final Map<String, TutorialPages.Hint> hintsByKey = new LinkedHashMap<>();
+	private final Map<String, TutorialPages.Hint> demosByKey = new LinkedHashMap<>();
+
+	private PreviewMedia media;
+	private int pageIndex;
+	private long pageChangedAt = this.openedAt;
+	private long lastDrawAt = this.openedAt;
+	private long closingAt;
+	private boolean completed;
+	private int margin;
+	private int cardTop;
+	private int cardBottom;
+	private int cardWidth;
+	private int cardContentHeight;
+	private int scroll;
+	private float keyUnit;
+	private float keyboardY;
+	private boolean numpad;
+	private TutorialPages.Hint activeHint;
+	private KeyboardLayout.PlacedKey retainedKey;
+	private long keepHintUntil;
+	private float revealed;
+
+	public TutorialScreen(List<TutorialPages.Page> pages, Consumer<Boolean> close) {
+		super(Component.translatable("xplus_keyhints.tutorial"));
+		this.pages = pages;
+		this.close = close;
+	}
+
+	@Override
+	protected void init() {
+		if (this.media == null) {
+			this.media = new PreviewMedia(this.minecraft);
+		}
+		this.initPage();
+	}
+
+	private void initPage() {
+		this.clearWidgets();
+		this.margin = Math.max(12, (this.width - 790) / 2);
+		int bodyWidth = this.width - 2 * this.margin;
+		boolean multiple = this.pages.size() > 1;
+		Component exitLabel = Component.translatable(multiple ? "xplus_keyhints.skip" : "xplus_keyhints.finish");
+		int exitWidth = this.font.width(exitLabel) + 24;
+		this.addRenderableWidget(new KeyHintsButton(this.width - this.margin - exitWidth, 10, exitWidth,
+				exitLabel, multiple ? "skip" : "finish", !multiple, button -> this.startClose(true)));
+
+		if (multiple) {
+			int y = this.height - 28;
+			int center = this.width / 2;
+			if (this.pageIndex > 0) {
+				this.addRenderableWidget(new KeyHintsButton(center - 102, y, 96,
+						Component.translatable("xplus_keyhints.previous"), "previous", false, button -> this.changePage(-1)));
+			}
+			boolean last = this.pageIndex == this.pages.size() - 1;
+			this.addRenderableWidget(new KeyHintsButton(this.pageIndex == 0 ? center - 48 : center + 6, y, 96,
+					Component.translatable(last ? "xplus_keyhints.finish" : "xplus_keyhints.next"),
+					last ? "finish" : "next", true,
+					button -> {
+						if (last) {
+							this.startClose(true);
+						} else {
+							this.changePage(1);
+						}
+					}));
+		}
+
+		this.hintsByKey.clear();
+		this.demosByKey.clear();
+		for (TutorialPages.Hint hint : this.page().hints()) {
+			for (InputConstants.Key key : hint.keys()) {
+				this.hintsByKey.putIfAbsent(key.getName(), hint);
+				if (hint.preview() != null && !hint.preview().isBlank()) {
+					this.demosByKey.putIfAbsent(key.getName(), hint);
+				}
+			}
+		}
+		this.numpad = this.hintsByKey.keySet().stream().anyMatch(id -> id.startsWith("key.keyboard.keypad.")
+				|| id.equals("key.keyboard.num.lock"));
+		float maxBoardHeight = Math.max(28, (this.height - 91) * 0.47f);
+		this.keyUnit = Math.max(3, Math.min(23, Math.min((bodyWidth - 14) / KeyboardLayout.width(this.numpad),
+				maxBoardHeight / KeyboardLayout.height())));
+		float boardHeight = KeyboardLayout.height() * this.keyUnit;
+		this.keyboardY = 43 + boardHeight / 2;
+		this.cardTop = 51 + (int) Math.ceil(boardHeight);
+		this.cardBottom = Math.max(this.cardTop + 1, this.height - (multiple ? 37 : 14));
+		int columns = Mth.clamp(bodyWidth / 119, 1, 4);
+		this.cardWidth = (bodyWidth - (columns - 1) * GAP) / columns;
+		this.layoutCards(columns);
+		this.scroll = Mth.clamp(this.scroll, 0, this.maxScroll());
+	}
+
+	private void layoutCards(int columns) {
+		this.cards.clear();
+		List<TutorialPages.Hint> hints = this.page().hints();
+		int rowTop = 0;
+		for (int first = 0; first < hints.size(); first += columns) {
+			List<Card> row = new ArrayList<>(columns);
+			int rowHeight = 0;
+			for (int column = 0; column < columns && first + column < hints.size(); column++) {
+				TutorialPages.Hint hint = hints.get(first + column);
+				int textWidth = this.cardWidth - 18;
+				List<Chip> chips = this.layoutChips(hint, textWidth, 6);
+				Chip lastChip = chips.getLast();
+				int chipWidth = lastChip.x + lastChip.width;
+				boolean inline = lastChip.y == 6 && chipWidth <= textWidth * 0.52f;
+				int labelWidth = inline ? textWidth - chipWidth - 6 : textWidth;
+				List<FormattedCharSequence> names = this.font.split(hint.name(), labelWidth);
+				List<FormattedCharSequence> descriptions = hint.description().getString().isBlank()
+						? List.of() : this.font.split(hint.description(), textWidth);
+				int descriptionY = Math.max(inline ? 22 : 0, 10 + this.font.lineHeight * names.size());
+				int descriptionEnd = descriptionY + descriptions.size() * this.font.lineHeight;
+				int height = descriptionEnd + 6;
+				int chipOffset = inline ? textWidth - chipWidth : 0;
+				if (!inline) {
+					chips = this.layoutChips(hint, textWidth, descriptionEnd + 3);
+					height = chips.getLast().y + CHIP_HEIGHT + 6;
+				}
+				int left = this.margin + column * (this.cardWidth + GAP);
+				row.add(new Card(hint, left, rowTop, height, names, descriptions, descriptionY, chips, chipOffset));
+				rowHeight = Math.max(rowHeight, height);
+			}
+			for (Card card : row) {
+				this.cards.add(new Card(card.hint, card.left, card.top, rowHeight, card.names, card.descriptions,
+						card.descriptionY, card.chips, card.chipOffset));
+			}
+			rowTop += rowHeight + GAP;
+		}
+		this.cardContentHeight = Math.max(0, rowTop - GAP);
+	}
+
+	private List<Chip> layoutChips(TutorialPages.Hint hint, int textWidth, int y) {
+		List<String> labels = hint.keys().isEmpty() ? List.of("—")
+				: hint.keys().stream().map(KeyboardLayout::label).toList();
+		List<Chip> chips = new ArrayList<>();
+		int x = 0;
+		for (int index = 0; index < labels.size(); index++) {
+			String label = labels.get(index);
+			int width = Math.min(textWidth, Math.max(19, this.font.width(label) + 9));
+			int plusWidth = index == 0 ? 0 : 10;
+			if (x > 0 && x + plusWidth + width > textWidth) {
+				x = 0;
+				y += CHIP_HEIGHT + 2;
+			}
+			if (plusWidth > 0 && x + plusWidth + width <= textWidth) {
+				chips.add(new Chip("+", x, y, plusWidth, true));
+				x += plusWidth;
+			}
+			chips.add(new Chip(label, x, y, width, false));
+			x += width;
+		}
+		return chips;
+	}
+
+	private void changePage(int direction) {
+		if (this.closingAt != 0) {
+			return;
+		}
+		this.pageIndex += direction;
+		this.scroll = 0;
+		this.activeHint = null;
+		this.retainedKey = null;
+		this.keepHintUntil = 0;
+		this.revealed = 0;
+		this.pageChangedAt = millis();
+		this.initPage();
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		graphics.fillGradient(0, 0, this.width, this.height, 0xff292830, 0xff161920);
+		for (int x = 0; x < this.width; x += 16) {
+			graphics.fill(x, 0, x + 1, this.height, 0x15d9c59f);
+		}
+		for (int y = 0; y < this.height; y += 16) {
+			graphics.fill(0, y, this.width, y + 1, 0x15d9c59f);
+		}
+		graphics.fill(this.margin, 33, this.width - this.margin, 34, 0xff5c5350);
+		graphics.fill(this.margin, 33, this.margin + 23, 34, 0xffd3ab67);
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		long now = millis();
+		int areaWidth = this.width - 2 * this.margin;
+		float keyboardWidth = KeyboardLayout.width(this.numpad);
+		float available = (areaWidth * 0.63f - 12) / keyboardWidth;
+		float reduced = Math.min(this.keyUnit, Math.max(3, available));
+		float slide = this.revealed;
+		List<KeyboardLayout.PlacedKey> keys = this.placedKeys(slide, reduced);
+		this.updateHover(mouseX, mouseY, keys, now);
+		String preview = this.activeHint == null ? null : this.activeHint.preview();
+		boolean ready = this.media.update(preview == null || preview.isBlank() ? null : preview, now);
+		float step = (float) (1 - Math.exp(-Math.min(60, now - this.lastDrawAt) / 49.0));
+		this.revealed = Mth.lerp(step, this.revealed, ready ? 1 : 0);
+		if (!ready && this.revealed < 0.01f) {
+			this.revealed = 0;
+		}
+		this.lastDrawAt = now;
+		keys = this.placedKeys(this.revealed, reduced);
+
+		this.drawTitle(graphics);
+		this.drawKeyboard(graphics, keys);
+		this.drawPreview(graphics, areaWidth);
+		this.drawCards(graphics);
+		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+
+		float enter = Mth.clamp((now - this.openedAt) / 190.0f, 0, 1);
+		float page = Mth.clamp((now - this.pageChangedAt) / 155.0f, 0, 1);
+		float exit = this.closingAt == 0 ? 0 : Mth.clamp((now - this.closingAt) / 155.0f, 0, 1);
+		if (page < 1 && this.pageChangedAt != this.openedAt) {
+			graphics.fill(this.margin, 36, this.width - this.margin, this.cardBottom,
+					((int) ((1 - page) * 170) << 24) | (BACKGROUND & 0xffffff));
+		}
+		int fade = (int) (Math.max(1 - enter, exit) * 255);
+		if (fade > 0) {
+			graphics.fill(0, 0, this.width, this.height, (fade << 24) | (BACKGROUND & 0xffffff));
+		}
+	}
+
+	private List<KeyboardLayout.PlacedKey> placedKeys(float slide, float reduced) {
+		float center = Mth.lerp(slide, this.width * 0.5f, this.margin + (this.width - 2 * this.margin) * 0.315f);
+		return KeyboardLayout.place(center, this.keyboardY, Mth.lerp(slide, this.keyUnit, reduced), this.numpad);
+	}
+
+	private void updateHover(int mouseX, int mouseY, List<KeyboardLayout.PlacedKey> keys, long now) {
+		Card card = this.cardAt(mouseX, mouseY);
+		if (card != null) {
+			this.setHovered(card.hint, null, now);
+			return;
+		}
+		// Keep the original hit area while the keyboard is moving under a stationary cursor.
+		if (this.retainedKey != null && this.retainedKey.contains(mouseX, mouseY)) {
+			this.keepHintUntil = now + 95;
+			return;
+		}
+		for (KeyboardLayout.PlacedKey key : keys) {
+			if (!key.contains(mouseX, mouseY)) {
+				continue;
+			}
+			TutorialPages.Hint hint = this.demosByKey.getOrDefault(key.id(), this.hintsByKey.get(key.id()));
+			if (hint != null) {
+				this.setHovered(hint, key, now);
+				return;
+			}
+		}
+		if (now >= this.keepHintUntil) {
+			this.activeHint = null;
+			this.retainedKey = null;
+		}
+	}
+
+	private void setHovered(TutorialPages.Hint hint, KeyboardLayout.PlacedKey key, long now) {
+		this.activeHint = hint;
+		this.retainedKey = key;
+		this.keepHintUntil = now + 95;
+	}
+
+	private void drawTitle(GuiGraphicsExtractor graphics) {
+		int maxWidth = Math.max(30, (this.width - 2 * this.margin - 125) * 2 / 3);
+		String title = this.font.plainSubstrByWidth(this.page().title().getString(), maxWidth);
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(this.margin + 2, 13);
+		graphics.pose().scale(1.5f);
+		graphics.text(this.font, title, 0, 0, 0xfff8e9c6, false);
+		graphics.pose().popMatrix();
+	}
+
+	private void drawKeyboard(GuiGraphicsExtractor graphics, List<KeyboardLayout.PlacedKey> keys) {
+		int left = keys.stream().mapToInt(KeyboardLayout.PlacedKey::left).min().orElseThrow() - 4;
+		int right = keys.stream().mapToInt(KeyboardLayout.PlacedKey::right).max().orElseThrow() + 4;
+		int top = keys.getFirst().top() - 4;
+		int bottom = keys.stream().mapToInt(KeyboardLayout.PlacedKey::bottom).max().orElseThrow() + 4;
+		graphics.fill(left + 2, top + 2, right + 2, bottom + 2, 0xff12131a);
+		graphics.fill(left, top, right, bottom, 0xff34313a);
+		graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xff22232c);
+		List<String> focused = this.activeHint == null ? List.of()
+				: this.activeHint.keys().stream().map(InputConstants.Key::getName).toList();
+		for (KeyboardLayout.PlacedKey key : keys) {
+			KeycapRenderer.draw(graphics, this.font, key.label(), key.left(), key.top(), key.right(), key.bottom(),
+					this.hintsByKey.containsKey(key.id()), focused.contains(key.id()));
+		}
+	}
+
+	private void drawPreview(GuiGraphicsExtractor graphics, int areaWidth) {
+		if (this.revealed < 0.08f) {
+			return;
+		}
+		int right = this.width - this.margin;
+		int fullWidth = Math.round(areaWidth * 0.33f);
+		int left = right - fullWidth;
+		int top = 39;
+		int bottom = this.cardTop - 7;
+		int clipped = right - Math.round(fullWidth * this.revealed);
+		graphics.enableScissor(clipped, top, right, bottom);
+		graphics.fill(left, top, right, bottom, 0xff645746);
+		graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xff171922);
+		this.media.draw(graphics, left + 4, top + 4, right - 4, bottom - 4);
+		graphics.disableScissor();
+	}
+
+	private void drawCards(GuiGraphicsExtractor graphics) {
+		graphics.enableScissor(this.margin, this.cardTop, this.width - this.margin + 2, this.cardBottom);
+		for (Card card : this.cards) {
+			int top = this.cardTop + card.top - this.scroll;
+			int bottom = top + card.height;
+			if (top >= this.cardBottom || bottom <= this.cardTop) {
+				continue;
+			}
+			int right = card.left + this.cardWidth;
+			boolean highlighted = card.hint == this.activeHint;
+			graphics.fill(card.left + 2, top + 2, right + 2, bottom + 2, 0xff15151b);
+			graphics.fill(card.left, top, right, bottom, highlighted ? PAPER_FOCUS : PAPER);
+			graphics.fill(card.left, top, right, top + 2, highlighted ? 0xffc08a39 : 0xffb6a68d);
+			int y = top + 8;
+			for (FormattedCharSequence name : card.names) {
+				graphics.text(this.font, name, card.left + 8, y, INK, false);
+				y += this.font.lineHeight;
+			}
+			y = top + card.descriptionY;
+			for (FormattedCharSequence description : card.descriptions) {
+				graphics.text(this.font, description, card.left + 8, y, 0xff544b43, false);
+				y += this.font.lineHeight;
+			}
+			for (Chip chip : card.chips) {
+				int x = card.left + 8 + card.chipOffset + chip.x;
+				int chipTop = top + chip.y;
+				if (chip.plus) {
+					graphics.text(this.font, "+", x + 2, chipTop + 3, INK, false);
+				} else {
+					KeycapRenderer.draw(graphics, this.font, chip.label, x, chipTop, x + chip.width,
+							chipTop + CHIP_HEIGHT, true, highlighted);
+				}
+			}
+		}
+		graphics.disableScissor();
+		if (this.maxScroll() > 0) {
+			int height = this.cardBottom - this.cardTop;
+			int thumb = Math.max(7, height * height / this.cardContentHeight);
+			int y = this.cardTop + (height - thumb) * this.scroll / this.maxScroll();
+			int x = this.width - this.margin + 4;
+			graphics.fill(x, this.cardTop, x + 1, this.cardBottom, 0xff5a5352);
+			graphics.fill(x, y, x + 1, y + thumb, 0xffdbb779);
+		}
+	}
+
+	private Card cardAt(int x, int y) {
+		if (y < this.cardTop || y >= this.cardBottom) {
+			return null;
+		}
+		int localY = y - this.cardTop + this.scroll;
+		for (Card card : this.cards) {
+			if (x >= card.left && x < card.left + this.cardWidth && localY >= card.top && localY < card.top + card.height) {
+				return card;
+			}
+		}
+		return null;
+	}
+
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (y >= this.cardTop && y < this.cardBottom && this.maxScroll() > 0) {
+			this.scroll = Mth.clamp(this.scroll - (int) Math.round(scrollY * 26), 0, this.maxScroll());
+			return true;
+		}
+		return super.mouseScrolled(x, y, scrollX, scrollY);
+	}
+
+	@Override
+	public void onClose() {
+		this.startClose(false);
+	}
+
+	private void startClose(boolean completed) {
+		if (this.closingAt == 0) {
+			this.completed = completed;
+			this.closingAt = millis();
+		}
+	}
+
+	@Override
+	public void tick() {
+		if (this.closingAt != 0 && millis() - this.closingAt >= 155) {
+			this.close.accept(this.completed);
+		}
+	}
+
+	@Override
+	public void removed() {
+		if (this.media != null) {
+			this.media.close();
+			this.media = null;
+		}
+	}
+
+	private int maxScroll() {
+		return Math.max(0, this.cardContentHeight - (this.cardBottom - this.cardTop));
+	}
+
+	private TutorialPages.Page page() {
+		return this.pages.get(this.pageIndex);
+	}
+
+	private static long millis() {
+		return System.nanoTime() / 1_000_000L;
+	}
+
+	private record Card(TutorialPages.Hint hint, int left, int top, int height, List<FormattedCharSequence> names,
+						List<FormattedCharSequence> descriptions, int descriptionY, List<Chip> chips, int chipOffset) {
+	}
+
+	private record Chip(String label, int x, int y, int width, boolean plus) {
+	}
+}

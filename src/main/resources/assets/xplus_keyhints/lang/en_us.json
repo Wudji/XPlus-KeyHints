@@ -1,0 +1,13 @@
+{
+	"xplus_keyhints.tutorial": "Key Hints",
+	"xplus_keyhints.skip": "Skip Tutorial",
+	"xplus_keyhints.finish": "Finish Setup",
+	"xplus_keyhints.previous": "Previous",
+	"xplus_keyhints.next": "Next",
+	"xplus_keyhints.debug": "Key Hints Debug",
+	"xplus_keyhints.debug.show": "Show Key Hints",
+	"xplus_keyhints.debug.start": "Start Listening",
+	"xplus_keyhints.debug.stop": "Stop Listening",
+	"xplus_keyhints.debug.press": "Pressed",
+	"xplus_keyhints.debug.release": "Released"
+}

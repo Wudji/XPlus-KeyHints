@@ -1,0 +1,74 @@
+package top.wudji.xplus_keyhints.client;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.Identifier;
+import top.wudji.xplus_keyhints.XPlusKeyHints;
+import top.wudji.xplus_keyhints.client.debug.KeyListener;
+import top.wudji.xplus_keyhints.client.tutorial.TutorialPages;
+import top.wudji.xplus_keyhints.client.tutorial.TutorialScreen;
+
+import java.util.UUID;
+import java.util.function.Consumer;
+
+public final class ClientTutorials {
+	private static SeenPlayers seenPlayers;
+	private static boolean pending;
+
+	private ClientTutorials() {
+	}
+
+	public static void initialize() {
+		TutorialConfig.installDefaults();
+		seenPlayers = new SeenPlayers(TutorialConfig.DIRECTORY.resolve("seen_players.json"));
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> pending = true);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			pending = false;
+			KeyListener.clearHeldKeys();
+		});
+		ClientTickEvents.END_CLIENT_TICK.register(ClientTutorials::tick);
+	}
+
+	private static void tick(Minecraft client) {
+		KeyListener.tick(client);
+		if (!pending || client.player == null || client.level == null
+				|| client.gui.screen() != null || client.gui.overlay() != null) {
+			return;
+		}
+		pending = false;
+		TutorialConfig config = TutorialConfig.load();
+		if (isDeveloper(client, config) || !seenPlayers.contains(client.player.getUUID())) {
+			show(client, null, config, false);
+		}
+	}
+
+	public static void open(Screen parent, boolean preview) {
+		Minecraft client = Minecraft.getInstance();
+		if (!preview && client.player != null) {
+			pending = false;
+		}
+		show(client, parent, TutorialConfig.load(), preview);
+	}
+
+	private static void show(Minecraft client, Screen parent, TutorialConfig config, boolean preview) {
+		UUID playerId = client.player == null ? null : client.player.getUUID();
+		Consumer<Boolean> close = completed -> {
+			if (completed && !preview && playerId != null && !isDeveloper(client, config)) {
+				seenPlayers.mark(playerId);
+			}
+			client.gui.setScreen(parent);
+		};
+		client.gui.setScreen(new TutorialScreen(TutorialPages.resolve(client, config), close));
+	}
+
+	private static boolean isDeveloper(Minecraft client, TutorialConfig config) {
+		return client.player != null && !config.developerId().isEmpty()
+				&& config.developerId().equalsIgnoreCase(client.player.getGameProfile().name());
+	}
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(XPlusKeyHints.MOD_ID, path);
+	}
+}
