@@ -1,7 +1,7 @@
 package top.wudji.xplus_keyhints.client.hotkey;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -23,7 +23,7 @@ public final class RegisteredBindings {
 			String id = mapping.getName();
 			List<InputConstants.Key> keys = mapping.isUnbound()
 					? List.of()
-					: List.of(KeyMappingHelper.getBoundKeyOf(mapping));
+					: List.of(KeyBindingHelper.getBoundKeyOf(mapping));
 			bindings.putIfAbsent(id, new Binding(Component.translatable(id), keys));
 		}
 		if (MALILIB_LOADED) {

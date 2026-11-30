@@ -11,7 +11,7 @@ The reason I made this mod is that players kept asking me about the key bindings
 
 ## Installation
 
-Place the mod JAR in your instance's `mods/` folder. Install Fabric Loader and Fabric API for Minecraft 26.3. Mod Menu is optional.
+Place the mod JAR in your instance's `mods/` folder. Install Fabric Loader and Fabric API for Minecraft 1.21.11. Mod Menu is optional.
 
 ## Configuration Options
 
@@ -31,4 +31,4 @@ The optional Mod Menu debug screen opens the tutorial on demand and captures phy
 
 ## Development
 
-Run `./gradlew build` to build the mod or `./gradlew runClient` to start the development client. On Windows, use `.\gradlew.bat`. The editable SVG artwork is in `art/`.
+With Java 25 and the Minecraft Java toolchain installed, run `./gradlew build` to build the mod or `./gradlew runClient` to start the development client. On Windows, use `.\gradlew.bat`. The editable SVG artwork is in `art/`.

@@ -34,7 +34,7 @@ public final class ClientTutorials {
 	private static void tick(Minecraft client) {
 		KeyListener.tick(client);
 		if (!pending || client.player == null || client.level == null
-				|| client.gui.screen() != null || client.gui.overlay() != null) {
+				|| client.screen != null || client.getOverlay() != null) {
 			return;
 		}
 		pending = false;
@@ -58,9 +58,9 @@ public final class ClientTutorials {
 			if (completed && !preview && playerId != null && !isDeveloper(client, config)) {
 				seenPlayers.mark(playerId);
 			}
-			client.gui.setScreen(parent);
+			client.setScreen(parent);
 		};
-		client.gui.setScreen(new TutorialScreen(TutorialPages.resolve(client, config), close));
+		client.setScreen(new TutorialScreen(TutorialPages.resolve(client, config), close));
 	}
 
 	private static boolean isDeveloper(Minecraft client, TutorialConfig config) {

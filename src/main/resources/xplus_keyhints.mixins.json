@@ -1,7 +1,7 @@
 {
 	"required": true,
 	"package": "top.wudji.xplus_keyhints.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"ControlsScreenMixin",
 		"KeyboardHandlerMixin"

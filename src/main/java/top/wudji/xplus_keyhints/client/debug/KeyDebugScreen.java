@@ -1,7 +1,7 @@
 package top.wudji.xplus_keyhints.client.debug;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -43,7 +43,7 @@ final class KeyDebugScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		this.minecraft.gui.setScreen(this.parent);
+		this.minecraft.setScreen(this.parent);
 	}
 
 	@Override
@@ -52,13 +52,13 @@ final class KeyDebugScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		graphics.fillGradient(0, 0, this.width, this.height, 0xff1d2028, 0xff12151a);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		graphics.centeredText(this.font, this.title, this.width / 2, 19, 0xfff2e5c9);
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		graphics.drawCenteredString(this.font, this.title, this.width / 2, 19, 0xfff2e5c9);
 		List<KeyListener.Entry> entries = KeyListener.entries();
 		this.scroll = Mth.clamp(this.scroll, 0, this.maxScroll(entries.size()));
 		int left = this.listLeft();
@@ -82,14 +82,14 @@ final class KeyDebugScreen extends Screen {
 					detail += "   /   " + String.join(", ", entry.bindings());
 				}
 				int textWidth = right - left - 16;
-				graphics.text(this.font, this.font.plainSubstrByWidth(event + "   " + entry.key(), textWidth),
+				graphics.drawString(this.font, this.font.plainSubstrByWidth(event + "   " + entry.key(), textWidth),
 						left + 8, top + 6, 0xfff3e0aa, false);
-				graphics.text(this.font, this.font.plainSubstrByWidth(detail, textWidth),
+				graphics.drawString(this.font, this.font.plainSubstrByWidth(detail, textWidth),
 						left + 8, top + 18, 0xffc5cbd8, false);
 			}
 			graphics.disableScissor();
 		}
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		super.render(graphics, mouseX, mouseY, partialTick);
 	}
 
 	@Override

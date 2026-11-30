@@ -1,7 +1,7 @@
 package top.wudji.xplus_keyhints.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -23,7 +23,7 @@ public final class KeyHintsButton extends Button {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		Identifier sprite = this.normal;
 		int text = this.primary ? 0xff29232a : 0xfff1e3ca;
 		if (!this.active) {
@@ -37,6 +37,6 @@ public final class KeyHintsButton extends Button {
 		int width = this.getWidth();
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, this.getHeight());
 		var font = Minecraft.getInstance().font;
-		graphics.text(font, this.getMessage(), x + (width - font.width(this.getMessage())) / 2, y + 6, text, false);
+		graphics.drawString(font, this.getMessage(), x + (width - font.width(this.getMessage())) / 2, y + 6, text, false);
 	}
 }

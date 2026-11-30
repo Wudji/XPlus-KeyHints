@@ -2,7 +2,7 @@ package top.wudji.xplus_keyhints.client.tutorial;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -73,7 +73,7 @@ final class PreviewMedia {
 		return ready != null;
 	}
 
-	void draw(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom) {
+	void draw(GuiGraphics graphics, int left, int top, int right, int bottom) {
 		if (this.texture == null) {
 			return;
 		}
