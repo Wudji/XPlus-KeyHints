@@ -30,9 +30,30 @@ repositories {
 	}
 }
 
+def forgeUniversal = configurations.create('forgeUniversal') {
+	transitive = false
+}
+
 dependencies {
 	minecraft "net.minecraftforge:forge:${project.platform_version}"
 	compileOnly('maven.modrinth:malilib:dDzb9CtH') { transitive = false }
+	add(forgeUniversal.name, "net.minecraftforge:forge:${project.platform_version}:universal")
+}
+
+// Legacy ForgeGradle can inject Side.BUKKIT into the mapped JAR, which breaks FML channel registration.
+def prepareForgeClientSide = tasks.register('prepareForgeClientSide', Sync) {
+	from { zipTree(forgeUniversal.singleFile) }
+	include 'net/minecraftforge/fml/relauncher/Side.class'
+	into layout.buildDirectory.dir('forgeClientSide')
+}
+
+tasks.withType(JavaExec).configureEach {
+	if (name == 'runClient') {
+		dependsOn prepareForgeClientSide
+		doFirst {
+			classpath = files(prepareForgeClientSide.get().destinationDir) + classpath
+		}
+	}
 }
 
 processResources {
