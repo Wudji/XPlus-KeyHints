@@ -8,6 +8,7 @@ import top.wudji.xplus_keyhints.client.ClientTutorials;
 final class KeycapRenderer {
 	private static final Identifier NORMAL = ClientTutorials.id("textures/gui/keycap_normal.png");
 	private static final Identifier HIGHLIGHT = ClientTutorials.id("textures/gui/keycap_highlight.png");
+	private static final Identifier CARD_HOVER = ClientTutorials.id("textures/gui/keycap_card_hover.png");
 	private static final float EDGE = 3.0f / 18.0f;
 	private static final int INK = 0xff30292a;
 
@@ -15,18 +16,21 @@ final class KeycapRenderer {
 	}
 
 	static void draw(GuiGraphicsExtractor graphics, Font font, String text, int left, int top, int right, int bottom,
-					 boolean highlight, boolean focused) {
+					 boolean highlight, boolean focused, boolean cardFocused) {
 		int height = bottom - top;
 		int width = right - left;
 		if (width < 3 || height < 3) {
 			return;
 		}
 		Identifier texture = highlight ? HIGHLIGHT : NORMAL;
+		if (cardFocused) {
+			texture = CARD_HOVER;
+		}
 		int edge = Math.min((width - 1) / 2, Math.max(1, height / 6));
 		graphics.blit(texture, left, top, left + edge, bottom, 0, EDGE, 0, 1);
 		graphics.blit(texture, left + edge, top, right - edge, bottom, EDGE, 1 - EDGE, 0, 1);
 		graphics.blit(texture, right - edge, top, right, bottom, 1 - EDGE, 1, 0, 1);
-		if (focused) {
+		if (focused && !cardFocused) {
 			graphics.fill(left + edge, top + 1, right - edge, top + 2, 0xfffff7ce);
 		}
 		int centerX = left + width / 2;

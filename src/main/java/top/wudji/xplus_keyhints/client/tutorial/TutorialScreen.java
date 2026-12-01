@@ -216,7 +216,8 @@ public final class TutorialScreen extends Screen {
 		float reduced = Math.min(this.keyUnit, Math.max(3, available));
 		float slide = this.revealed;
 		List<KeyboardLayout.PlacedKey> keys = this.placedKeys(slide, reduced);
-		this.updateHover(mouseX, mouseY, keys, now);
+		Card hoveredCard = this.cardAt(mouseX, mouseY);
+		this.updateHover(hoveredCard, mouseX, mouseY, keys, now);
 		String preview = this.activeHint == null ? null : this.activeHint.preview();
 		boolean ready = this.media.update(preview == null || preview.isBlank() ? null : preview, now);
 		float step = (float) (1 - Math.exp(-Math.min(60, now - this.lastDrawAt) / 49.0));
@@ -228,7 +229,7 @@ public final class TutorialScreen extends Screen {
 		keys = this.placedKeys(this.revealed, reduced);
 
 		this.drawTitle(graphics);
-		this.drawKeyboard(graphics, keys);
+		this.drawKeyboard(graphics, keys, hoveredCard != null);
 		this.drawPreview(graphics, areaWidth);
 		this.drawCards(graphics);
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
@@ -251,8 +252,7 @@ public final class TutorialScreen extends Screen {
 		return KeyboardLayout.place(center, this.keyboardY, Mth.lerp(slide, this.keyUnit, reduced), this.numpad);
 	}
 
-	private void updateHover(int mouseX, int mouseY, List<KeyboardLayout.PlacedKey> keys, long now) {
-		Card card = this.cardAt(mouseX, mouseY);
+	private void updateHover(Card card, int mouseX, int mouseY, List<KeyboardLayout.PlacedKey> keys, long now) {
 		if (card != null) {
 			this.setHovered(card.hint, null, now);
 			return;
@@ -294,7 +294,7 @@ public final class TutorialScreen extends Screen {
 		graphics.pose().popMatrix();
 	}
 
-	private void drawKeyboard(GuiGraphicsExtractor graphics, List<KeyboardLayout.PlacedKey> keys) {
+	private void drawKeyboard(GuiGraphicsExtractor graphics, List<KeyboardLayout.PlacedKey> keys, boolean cardHovered) {
 		int left = keys.stream().mapToInt(KeyboardLayout.PlacedKey::left).min().orElseThrow() - 4;
 		int right = keys.stream().mapToInt(KeyboardLayout.PlacedKey::right).max().orElseThrow() + 4;
 		int top = keys.getFirst().top() - 4;
@@ -305,8 +305,9 @@ public final class TutorialScreen extends Screen {
 		List<String> focused = this.activeHint == null ? List.of()
 				: this.activeHint.keys().stream().map(InputConstants.Key::getName).toList();
 		for (KeyboardLayout.PlacedKey key : keys) {
+			boolean keyFocused = focused.contains(key.id());
 			KeycapRenderer.draw(graphics, this.font, key.label(), key.left(), key.top(), key.right(), key.bottom(),
-					this.hintsByKey.containsKey(key.id()), focused.contains(key.id()));
+					this.hintsByKey.containsKey(key.id()), keyFocused, cardHovered && keyFocused);
 		}
 	}
 
@@ -357,7 +358,7 @@ public final class TutorialScreen extends Screen {
 					graphics.text(this.font, "+", x + 2, chipTop + 3, INK, false);
 				} else {
 					KeycapRenderer.draw(graphics, this.font, chip.label, x, chipTop, x + chip.width,
-							chipTop + CHIP_HEIGHT, true, highlighted);
+							chipTop + CHIP_HEIGHT, true, highlighted, false);
 				}
 			}
 		}
