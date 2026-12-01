@@ -1,9 +1,11 @@
 package top.wudji.xplus_keyhints.client.tutorial;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.gui.GuiGraphics;
+import top.wudji.xplus_keyhints.client.KeyHintsGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import top.wudji.xplus_keyhints.client.KeyHintsButton;
@@ -50,7 +52,7 @@ public final class TutorialScreen extends Screen {
 	private float revealed;
 
 	public TutorialScreen(List<TutorialPages.Page> pages, Consumer<Boolean> close) {
-		super(Component.translatable("xplus_keyhints.tutorial"));
+		super(new TranslatableComponent("xplus_keyhints.tutorial"));
 		this.pages = pages;
 		this.close = close;
 	}
@@ -68,7 +70,7 @@ public final class TutorialScreen extends Screen {
 		this.margin = Math.max(12, (this.width - 790) / 2);
 		int bodyWidth = this.width - 2 * this.margin;
 		boolean multiple = this.pages.size() > 1;
-		Component exitLabel = Component.translatable(multiple ? "xplus_keyhints.skip" : "xplus_keyhints.finish");
+		Component exitLabel = new TranslatableComponent(multiple ? "xplus_keyhints.skip" : "xplus_keyhints.finish");
 		int exitWidth = this.font.width(exitLabel) + 24;
 		this.addRenderableWidget(new KeyHintsButton(this.width - this.margin - exitWidth, 10, exitWidth,
 				exitLabel, multiple ? "skip" : "finish", !multiple, button -> this.startClose(true)));
@@ -78,11 +80,11 @@ public final class TutorialScreen extends Screen {
 			int center = this.width / 2;
 			if (this.pageIndex > 0) {
 				this.addRenderableWidget(new KeyHintsButton(center - 102, y, 96,
-						Component.translatable("xplus_keyhints.previous"), "previous", false, button -> this.changePage(-1)));
+						new TranslatableComponent("xplus_keyhints.previous"), "previous", false, button -> this.changePage(-1)));
 			}
 			boolean last = this.pageIndex == this.pages.size() - 1;
 			this.addRenderableWidget(new KeyHintsButton(this.pageIndex == 0 ? center - 48 : center + 6, y, 96,
-					Component.translatable(last ? "xplus_keyhints.finish" : "xplus_keyhints.next"),
+					new TranslatableComponent(last ? "xplus_keyhints.finish" : "xplus_keyhints.next"),
 					last ? "finish" : "next", true,
 					button -> {
 						if (last) {
@@ -194,8 +196,7 @@ public final class TutorialScreen extends Screen {
 		this.initPage();
 	}
 
-	@Override
-	public void renderBackground(GuiGraphics graphics) {
+	private void drawBackground(KeyHintsGraphics graphics) {
 		graphics.fillGradient(0, 0, this.width, this.height, 0xff292830, 0xff161920);
 		for (int x = 0; x < this.width; x += 16) {
 			graphics.fill(x, 0, x + 1, this.height, 0x15d9c59f);
@@ -208,8 +209,9 @@ public final class TutorialScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		this.renderBackground(graphics);
+	public void render(PoseStack pose, int mouseX, int mouseY, float partialTick) {
+		KeyHintsGraphics graphics = new KeyHintsGraphics(pose);
+		this.drawBackground(graphics);
 		long now = millis();
 		int areaWidth = this.width - 2 * this.margin;
 		float keyboardWidth = KeyboardLayout.width(this.numpad);
@@ -232,7 +234,7 @@ public final class TutorialScreen extends Screen {
 		this.drawKeyboard(graphics, keys);
 		this.drawPreview(graphics, areaWidth);
 		this.drawCards(graphics);
-		super.render(graphics, mouseX, mouseY, partialTick);
+		super.render(pose, mouseX, mouseY, partialTick);
 
 		float enter = Mth.clamp((now - this.openedAt) / 190.0f, 0, 1);
 		float page = Mth.clamp((now - this.pageChangedAt) / 155.0f, 0, 1);
@@ -285,7 +287,7 @@ public final class TutorialScreen extends Screen {
 		this.keepHintUntil = now + 95;
 	}
 
-	private void drawTitle(GuiGraphics graphics) {
+	private void drawTitle(KeyHintsGraphics graphics) {
 		int maxWidth = Math.max(30, (this.width - 2 * this.margin - 125) * 2 / 3);
 		String title = this.font.plainSubstrByWidth(this.page().title().getString(), maxWidth);
 		graphics.pose().pushPose();
@@ -295,7 +297,7 @@ public final class TutorialScreen extends Screen {
 		graphics.pose().popPose();
 	}
 
-	private void drawKeyboard(GuiGraphics graphics, List<KeyboardLayout.PlacedKey> keys) {
+	private void drawKeyboard(KeyHintsGraphics graphics, List<KeyboardLayout.PlacedKey> keys) {
 		int left = keys.stream().mapToInt(KeyboardLayout.PlacedKey::left).min().orElseThrow() - 4;
 		int right = keys.stream().mapToInt(KeyboardLayout.PlacedKey::right).max().orElseThrow() + 4;
 		int top = keys.get(0).top() - 4;
@@ -311,7 +313,7 @@ public final class TutorialScreen extends Screen {
 		}
 	}
 
-	private void drawPreview(GuiGraphics graphics, int areaWidth) {
+	private void drawPreview(KeyHintsGraphics graphics, int areaWidth) {
 		if (this.revealed < 0.08f) {
 			return;
 		}
@@ -328,7 +330,7 @@ public final class TutorialScreen extends Screen {
 		graphics.disableScissor();
 	}
 
-	private void drawCards(GuiGraphics graphics) {
+	private void drawCards(KeyHintsGraphics graphics) {
 		graphics.enableScissor(this.margin, this.cardTop, this.width - this.margin + 2, this.cardBottom);
 		for (Card card : this.cards) {
 			int top = this.cardTop + card.top - this.scroll;

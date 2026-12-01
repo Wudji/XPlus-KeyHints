@@ -1,7 +1,7 @@
 package top.wudji.xplus_keyhints.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -17,7 +17,7 @@ public final class KeyHintsButton extends Button {
 	private final boolean primary;
 
 	public KeyHintsButton(int x, int y, int width, Component label, String sprite, boolean primary, OnPress onPress) {
-		super(x, y, width, TEXTURE_HEIGHT, label, onPress, DEFAULT_NARRATION);
+		super(x, y, width, TEXTURE_HEIGHT, label, onPress);
 		String path = "textures/gui/sprites/widget/" + sprite;
 		this.normal = ClientTutorials.id(path + ".png");
 		this.highlighted = ClientTutorials.id(path + "_highlighted.png");
@@ -26,7 +26,8 @@ public final class KeyHintsButton extends Button {
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	public void renderButton(PoseStack pose, int mouseX, int mouseY, float partialTick) {
+		KeyHintsGraphics graphics = new KeyHintsGraphics(pose);
 		ResourceLocation sprite = this.normal;
 		int text = this.primary ? 0xff29232a : 0xfff1e3ca;
 		if (!this.active) {
@@ -35,8 +36,8 @@ public final class KeyHintsButton extends Button {
 		} else if (this.isHoveredOrFocused()) {
 			sprite = this.highlighted;
 		}
-		int x = this.getX();
-		int y = this.getY();
+		int x = this.x;
+		int y = this.y;
 		int width = this.getWidth();
 		int height = this.getHeight();
 		int edge = Math.min(width / 2, BORDER);

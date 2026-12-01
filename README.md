@@ -11,7 +11,7 @@ The reason I made this mod is that players kept asking me about the key bindings
 
 ## Installation
 
-Place the mod JAR in your instance's `mods/` folder. Install Forge for Minecraft 1.20.1.
+Place the mod JAR in your instance's `mods/` folder. Install Forge for Minecraft 1.18.2.
 
 ## Configuration Options
 

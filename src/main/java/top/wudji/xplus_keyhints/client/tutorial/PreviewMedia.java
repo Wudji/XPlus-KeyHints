@@ -2,12 +2,12 @@ package top.wudji.xplus_keyhints.client.tutorial;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import top.wudji.xplus_keyhints.client.KeyHintsGraphics;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import top.wudji.xplus_keyhints.client.ClientTutorials;
@@ -31,7 +31,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 final class PreviewMedia {
-	private static final Logger LOGGER = LoggerFactory.getLogger("xplus_keyhints/media");
+	private static final Logger LOGGER = LogManager.getLogger("xplus_keyhints/media");
 	private static final ResourceLocation TEXTURE_ID = ClientTutorials.id("dynamic/tutorial_preview");
 	private static final long MAX_FRAME_PIXELS = 4_194_304;
 	private static final long MAX_DECODED_PIXELS = 24_000_000;
@@ -73,7 +73,7 @@ final class PreviewMedia {
 		return ready != null;
 	}
 
-	void draw(GuiGraphics graphics, int left, int top, int right, int bottom) {
+	void draw(KeyHintsGraphics graphics, int left, int top, int right, int bottom) {
 		if (this.texture == null) {
 			return;
 		}
@@ -168,7 +168,7 @@ final class PreviewMedia {
 			if (id == null) {
 				throw new IOException("Invalid resource ID " + path);
 			}
-			return resources.open(id);
+			return resources.getResource(id).getInputStream();
 		}
 		Path file = MEDIA_DIRECTORY.resolve(path).normalize();
 		if (!file.startsWith(MEDIA_DIRECTORY)) {

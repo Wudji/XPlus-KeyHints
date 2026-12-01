@@ -1,7 +1,7 @@
 package top.wudji.xplus_keyhints.client.tutorial;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import top.wudji.xplus_keyhints.client.KeyHintsGraphics;
 import net.minecraft.resources.ResourceLocation;
 import top.wudji.xplus_keyhints.client.ClientTutorials;
 
@@ -15,7 +15,7 @@ final class KeycapRenderer {
 	private KeycapRenderer() {
 	}
 
-	static void draw(GuiGraphics graphics, Font font, String text, int left, int top, int right, int bottom,
+	static void draw(KeyHintsGraphics graphics, Font font, String text, int left, int top, int right, int bottom,
 					 boolean highlight, boolean focused) {
 		int height = bottom - top;
 		int width = right - left;
@@ -49,7 +49,7 @@ final class KeycapRenderer {
 		graphics.pose().popPose();
 	}
 
-	private static boolean drawArrow(GuiGraphics graphics, char arrow, int x, int y) {
+	private static boolean drawArrow(KeyHintsGraphics graphics, char arrow, int x, int y) {
 		switch (arrow) {
 			case '←', '→' -> {
 				int direction = arrow == '←' ? -1 : 1;

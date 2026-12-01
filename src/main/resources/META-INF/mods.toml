@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[47,)"
+loaderVersion="[40,)"
 license="GPL-3.0"
 
 [[mods]]
@@ -14,6 +14,6 @@ displayTest="IGNORE_ALL_VERSION"
 [[dependencies.xplus_keyhints]]
 modId="minecraft"
 mandatory=true
-versionRange="[1.20.1]"
+versionRange="[1.18.2]"
 ordering="NONE"
 side="CLIENT"

@@ -1,5 +1,6 @@
 {
 	"required": true,
+	"minVersion": "0.8.5",
 	"package": "top.wudji.xplus_keyhints.mixin",
 	"compatibilityLevel": "JAVA_17",
 	"refmap": "xplus_keyhints.refmap.json",

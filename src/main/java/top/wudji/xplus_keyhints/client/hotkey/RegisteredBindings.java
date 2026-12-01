@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraftforge.client.settings.KeyModifier;
 
 import java.util.LinkedHashMap;
@@ -22,7 +23,7 @@ public final class RegisteredBindings {
 			KeyModifier modifier = mapping.getKeyModifier();
 			InputConstants.Key key = mapping.getKey();
 			List<InputConstants.Key> keys = mapping.isUnbound() ? List.of() : keys(key, modifier);
-			bindings.putIfAbsent(id, new Binding(Component.translatable(id), keys, modifier));
+			bindings.putIfAbsent(id, new Binding(new TranslatableComponent(id), keys, modifier));
 		}
 		return bindings;
 	}

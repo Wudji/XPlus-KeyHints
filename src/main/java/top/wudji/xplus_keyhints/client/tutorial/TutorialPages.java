@@ -3,8 +3,10 @@ package top.wudji.xplus_keyhints.client.tutorial;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import net.minecraft.network.chat.TextComponent;
+import net.minecraft.network.chat.TranslatableComponent;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import top.wudji.xplus_keyhints.client.TutorialConfig;
 import top.wudji.xplus_keyhints.client.hotkey.RegisteredBindings;
 
@@ -16,19 +18,19 @@ import java.util.Map;
 import java.util.Set;
 
 public final class TutorialPages {
-	private static final Logger LOGGER = LoggerFactory.getLogger("xplus_keyhints/bindings");
+	private static final Logger LOGGER = LogManager.getLogger("xplus_keyhints/bindings");
 
 	private TutorialPages() {
 	}
 
 	public static List<Page> resolve(Minecraft client, TutorialConfig config) {
 		Map<String, RegisteredBindings.Binding> bindings = RegisteredBindings.read(client);
-		TutorialConfig.Translations translations = config.translations(client.getLanguageManager().getSelected());
+		TutorialConfig.Translations translations = config.translations(client.getLanguageManager().getSelected().getCode());
 		List<Page> pages = new ArrayList<>();
 		for (TutorialConfig.Page page : config.pages()) {
 			String title = translations.text(page.nameKey(), page.name());
 			List<Hint> hints = page.hints().stream().map(hint -> resolve(hint, bindings, translations)).toList();
-			pages.add(new Page(title.isBlank() ? Component.translatable("xplus_keyhints.tutorial") : Component.literal(title), hints));
+			pages.add(new Page(title.isBlank() ? new TranslatableComponent("xplus_keyhints.tutorial") : new TextComponent(title), hints));
 		}
 		return List.copyOf(pages);
 	}
@@ -39,12 +41,12 @@ public final class TutorialPages {
 		RegisteredBindings.Binding registered = bindings.get(binding);
 		String name = translations.text(hint.nameKey(), hint.name());
 		String description = translations.text(hint.descriptionKey(), hint.description());
-		Component label = Component.literal(name);
+		Component label = new TextComponent(name);
 		if (name.isBlank() && !binding.isEmpty()) {
-			label = registered == null ? Component.translatable(binding) : registered.name();
+			label = registered == null ? new TranslatableComponent(binding) : registered.name();
 		}
 		List<InputConstants.Key> keys = resolveKeys(hint.keys(), binding, registered);
-		return new Hint(label, Component.literal(description), keys, hint.preview());
+		return new Hint(label, new TextComponent(description), keys, hint.preview());
 	}
 
 	private static List<InputConstants.Key> resolveKeys(List<String> configured, String binding,

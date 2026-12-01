@@ -3,8 +3,8 @@ package top.wudji.xplus_keyhints.client;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 
 final class SeenPlayers {
-	private static final Logger LOGGER = LoggerFactory.getLogger("xplus_keyhints/seen_players");
+	private static final Logger LOGGER = LogManager.getLogger("xplus_keyhints/seen_players");
 	private static final Gson GSON = new Gson();
 	private static final TypeToken<Set<UUID>> IDS = new TypeToken<>() {};
 
