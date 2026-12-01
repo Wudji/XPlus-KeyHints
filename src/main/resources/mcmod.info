@@ -1,0 +1,11 @@
+[
+	{
+		"modid": "xplus_keyhints",
+		"name": "XPlus KeyHints",
+		"description": "A configurable keyboard tutorial for Minecraft modpacks.",
+		"version": "${version}",
+		"mcversion": "1.12.2",
+		"authorList": ["Wudji"],
+		"logoFile": "assets/xplus_keyhints/icon.png"
+	}
+]

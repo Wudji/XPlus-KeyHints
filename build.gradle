@@ -1,66 +1,69 @@
-plugins {
-	id 'java-library'
-	id 'net.neoforged.moddev.legacyforge' version '2.0.149'
+buildscript {
+	repositories {
+		maven { url = 'https://maven.minecraftforge.net/' }
+		mavenCentral()
+	}
+	dependencies {
+		classpath 'net.minecraftforge.gradle:ForgeGradle:3.0.197'
+	}
 }
 
-repositories {
-	maven { url = 'https://maven.minecraftforge.net/' }
-	maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
-}
+apply plugin: 'net.minecraftforge.gradle'
+group = 'top.wudji.xplus_keyhints'
+archivesBaseName = 'xplus-keyhints'
+sourceCompatibility = targetCompatibility = '1.8'
 
-dependencies {
-	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-}
-
-mixin {
-	add sourceSets.main, 'xplus_keyhints.refmap.json'
-	config 'xplus_keyhints.mixins.json'
-}
-
-legacyForge {
-	version = project.platform_version
+minecraft {
+	mappings channel: 'stable', version: '39-1.12'
 
 	runs {
 		client {
-			client()
-		}
-	}
-
-	mods {
-		xplus_keyhints {
-			sourceSet sourceSets.main
+			workingDirectory project.file('run')
 		}
 	}
 }
 
-java {
-	toolchain.languageVersion = JavaLanguageVersion.of(17)
-	withSourcesJar()
+repositories {
+	maven {
+		url = 'https://api.modrinth.com/maven'
+		content { includeModule 'maven.modrinth', 'malilib' }
+	}
 }
 
-base {
-	archivesName = "xplus-keyhints"
+dependencies {
+	minecraft "net.minecraftforge:forge:${project.platform_version}"
+	compileOnly('maven.modrinth:malilib:dDzb9CtH') { transitive = false }
 }
-
-def archiveStem = "xplus-keyhints-${project.version}-forge-mc${project.minecraft_version}"
 
 processResources {
 	def modVersion = project.version.toString()
 	inputs.property 'modVersion', modVersion
-	filesMatching('META-INF/mods.toml') {
+	filesMatching('mcmod.info') {
 		expand version: modVersion
 	}
 }
 
-jar {
-	manifest.attributes("MixinConfigs": "xplus_keyhints.mixins.json")
-	from('LICENSE')
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
 }
 
-tasks.named('sourcesJar', Jar) {
+def archiveStem = "xplus-keyhints-${project.version}-forge-mc${project.minecraft_version}"
+
+jar {
+	archiveFileName = "${archiveStem}.jar"
+	from('LICENSE')
+	finalizedBy 'reobfJar'
+}
+
+tasks.register('sourcesJar', Jar) {
+	from sourceSets.main.allSource
 	archiveFileName = "${archiveStem}-sources.jar"
 }
+assemble.dependsOn tasks.named('sourcesJar')
 
-tasks.named('reobfJar', Jar) {
-	archiveFileName = "${archiveStem}.jar"
+// The 1.12.2 loader discovers mod classes and resources from the same output directory.
+sourceSets.each {
+	def combined = layout.buildDirectory.dir("sourcesSets/${it.name}").get().asFile
+	it.output.resourcesDir = combined
+	it.java.outputDir = combined
 }

@@ -1,8 +1,8 @@
 package top.wudji.xplus_keyhints.client.tutorial;
 
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.FontRenderer;
+import top.wudji.xplus_keyhints.client.KeyHintsGraphics;
+import net.minecraft.util.ResourceLocation;
 import top.wudji.xplus_keyhints.client.ClientTutorials;
 
 final class KeycapRenderer {
@@ -15,7 +15,7 @@ final class KeycapRenderer {
 	private KeycapRenderer() {
 	}
 
-	static void draw(GuiGraphics graphics, Font font, String text, int left, int top, int right, int bottom,
+	static void draw(KeyHintsGraphics graphics, FontRenderer font, String text, int left, int top, int right, int bottom,
 					 boolean highlight, boolean focused) {
 		int height = bottom - top;
 		int width = right - left;
@@ -37,36 +37,39 @@ final class KeycapRenderer {
 		if (text.length() == 1 && drawArrow(graphics, text.charAt(0), centerX, centerY)) {
 			return;
 		}
-		int labelWidth = font.width(text);
+		int labelWidth = font.getStringWidth(text);
 		float scale = Math.min(1, Math.min((width - 3.0f) / Math.max(1, labelWidth), (height - 2.0f) / 11));
 		if (scale <= 0) {
 			return;
 		}
-		graphics.pose().pushPose();
-		graphics.pose().translate(centerX - labelWidth * scale / 2, centerY - font.lineHeight * scale / 2, 0);
-		graphics.pose().scale(scale, scale, 1);
+		graphics.pushPose();
+		graphics.translate(centerX - labelWidth * scale / 2, centerY - font.FONT_HEIGHT * scale / 2, 0);
+		graphics.scale(scale, scale, 1);
 		graphics.drawString(font, text, 0, 0, INK, false);
-		graphics.pose().popPose();
+		graphics.popPose();
 	}
 
-	private static boolean drawArrow(GuiGraphics graphics, char arrow, int x, int y) {
+	private static boolean drawArrow(KeyHintsGraphics graphics, char arrow, int x, int y) {
 		switch (arrow) {
-			case '←', '→' -> {
+			case '←':
+			case '→': {
 				int direction = arrow == '←' ? -1 : 1;
 				graphics.fill(x - 2, y, x + 3, y + 1, INK);
 				graphics.fill(x + direction, y - 1, x + direction + 1, y + 2, INK);
 				graphics.fill(x, y - 2, x + 1, y + 3, INK);
+				return true;
 			}
-			case '↑', '↓' -> {
+			case '↑':
+			case '↓': {
 				int direction = arrow == '↑' ? -1 : 1;
 				graphics.fill(x, y - 2, x + 1, y + 3, INK);
 				graphics.fill(x - 1, y + direction, x + 2, y + direction + 1, INK);
 				graphics.fill(x - 2, y, x + 3, y + 1, INK);
+				return true;
 			}
-			default -> {
+			default: {
 				return false;
 			}
 		}
-		return true;
 	}
 }

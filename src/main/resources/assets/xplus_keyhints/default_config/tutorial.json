@@ -46,7 +46,7 @@
 			"nameKey": "page.interface",
 			"hints": [
 				{
-					"binding": "key.swapOffhand",
+					"binding": "key.swapHands",
 					"descriptionKey": "offhand"
 				},
 				{

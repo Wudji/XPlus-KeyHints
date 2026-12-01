@@ -1,11 +1,8 @@
 package top.wudji.xplus_keyhints.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.util.ResourceLocation;
 import top.wudji.xplus_keyhints.XPlusKeyHints;
 import top.wudji.xplus_keyhints.client.debug.KeyListener;
 import top.wudji.xplus_keyhints.client.tutorial.TutorialPages;
@@ -24,48 +21,45 @@ public final class ClientTutorials {
 	public static void initialize() {
 		TutorialConfig.installDefaults();
 		seenPlayers = new SeenPlayers(TutorialConfig.DIRECTORY.resolve("seen_players.json"));
-		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> pending = true);
-		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
-			pending = false;
-			KeyListener.clearHeldKeys();
-		});
-		MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
-			if (event.phase == TickEvent.Phase.END) {
-				tick(Minecraft.getInstance());
-			}
-		});
 	}
 
-	private static void tick(Minecraft client) {
+	static void connectionChanged(boolean connected) {
+		pending = connected;
+		if (!connected) {
+			KeyListener.clearHeldKeys();
+		}
+	}
+
+	static void tick(Minecraft client) {
 		KeyListener.tick(client);
-		if (!pending || client.player == null || client.level == null
-				|| client.screen != null || client.getOverlay() != null) {
+		if (!pending || client.player == null || client.world == null
+				|| client.currentScreen != null) {
 			return;
 		}
 		pending = false;
 		TutorialConfig config = TutorialConfig.load();
-		if (isDeveloper(client, config) || !seenPlayers.contains(client.player.getUUID())) {
+		if (isDeveloper(client, config) || !seenPlayers.contains(client.player.getUniqueID())) {
 			show(client, null, config, false);
 		}
 	}
 
-	public static void open(Screen parent, boolean preview) {
-		Minecraft client = Minecraft.getInstance();
+	public static void open(GuiScreen parent, boolean preview) {
+		Minecraft client = Minecraft.getMinecraft();
 		if (!preview && client.player != null) {
 			pending = false;
 		}
 		show(client, parent, TutorialConfig.load(), preview);
 	}
 
-	private static void show(Minecraft client, Screen parent, TutorialConfig config, boolean preview) {
-		UUID playerId = client.player == null ? null : client.player.getUUID();
+	private static void show(Minecraft client, GuiScreen parent, TutorialConfig config, boolean preview) {
+		UUID playerId = client.player == null ? null : client.player.getUniqueID();
 		Consumer<Boolean> close = completed -> {
 			if (completed && !preview && playerId != null && !isDeveloper(client, config)) {
 				seenPlayers.mark(playerId);
 			}
-			client.setScreen(parent);
+			client.displayGuiScreen(parent);
 		};
-		client.setScreen(new TutorialScreen(TutorialPages.resolve(client, config), close));
+		client.displayGuiScreen(new TutorialScreen(TutorialPages.resolve(client, config), close));
 	}
 
 	private static boolean isDeveloper(Minecraft client, TutorialConfig config) {

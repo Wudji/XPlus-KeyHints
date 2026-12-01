@@ -1,13 +1,13 @@
 package top.wudji.xplus_keyhints.client.tutorial;
 
-import com.mojang.blaze3d.platform.NativeImage;
+import java.util.Arrays;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import top.wudji.xplus_keyhints.client.KeyHintsGraphics;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.resources.IResourceManager;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import top.wudji.xplus_keyhints.client.ClientTutorials;
@@ -31,7 +31,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 final class PreviewMedia {
-	private static final Logger LOGGER = LoggerFactory.getLogger("xplus_keyhints/media");
+	private static final Logger LOGGER = LogManager.getLogger("xplus_keyhints/media");
 	private static final ResourceLocation TEXTURE_ID = ClientTutorials.id("dynamic/tutorial_preview");
 	private static final long MAX_FRAME_PIXELS = 4_194_304;
 	private static final long MAX_DECODED_PIXELS = 24_000_000;
@@ -45,6 +45,7 @@ final class PreviewMedia {
 	private long startedAt;
 	private int shownFrame = -1;
 	private DynamicTexture texture;
+	private int textureWidth;
 
 	PreviewMedia(Minecraft client) {
 		this.client = client;
@@ -54,7 +55,7 @@ final class PreviewMedia {
 		if (!Objects.equals(this.selection, resource)) {
 			this.selection = resource;
 			this.pending = resource == null ? null : this.cache.computeIfAbsent(resource, path -> {
-				ResourceManager resources = this.client.getResourceManager();
+				IResourceManager resources = this.client.getResourceManager();
 				return CompletableFuture.supplyAsync(() -> decode(resources, path));
 			});
 			if (this.cache.size() > 3) {
@@ -73,7 +74,7 @@ final class PreviewMedia {
 		return ready != null;
 	}
 
-	void draw(GuiGraphics graphics, int left, int top, int right, int bottom) {
+	void draw(KeyHintsGraphics graphics, int left, int top, int right, int bottom) {
 		if (this.texture == null) {
 			return;
 		}
@@ -91,7 +92,7 @@ final class PreviewMedia {
 
 	void close() {
 		if (this.texture != null) {
-			this.client.getTextureManager().release(TEXTURE_ID);
+			this.client.getTextureManager().deleteTexture(TEXTURE_ID);
 			this.texture = null;
 		}
 		this.cache.clear();
@@ -114,29 +115,21 @@ final class PreviewMedia {
 		this.shownFrame = index;
 		int width = this.displayed.width;
 		int height = this.displayed.height;
-		if (this.texture != null && (this.texture.getPixels().getWidth() != width
-				|| this.texture.getPixels().getHeight() != height)) {
-			this.client.getTextureManager().release(TEXTURE_ID);
-			this.texture = null;
+		if (this.texture == null || this.texture.getTextureData().length != width * height
+				|| this.textureWidth != width) {
+			if (this.texture != null) {
+				this.client.getTextureManager().deleteTexture(TEXTURE_ID);
+			}
+			this.texture = new DynamicTexture(width, height);
+			this.textureWidth = width;
+			this.client.getTextureManager().loadTexture(TEXTURE_ID, this.texture);
 		}
 		int[] frame = this.displayed.frames.get(index).argb;
-		NativeImage pixels = this.texture == null ? new NativeImage(width, height, false) : this.texture.getPixels();
-		for (int y = 0; y < height; y++) {
-			for (int x = 0; x < width; x++) {
-				int argb = frame[y * width + x];
-				int abgr = (argb & 0xff00ff00) | ((argb >>> 16) & 0xff) | ((argb & 0xff) << 16);
-				pixels.setPixelRGBA(x, y, abgr);
-			}
-		}
-		if (this.texture == null) {
-			this.texture = new DynamicTexture(pixels);
-			this.client.getTextureManager().register(TEXTURE_ID, this.texture);
-		} else {
-			this.texture.upload();
-		}
+		System.arraycopy(frame, 0, this.texture.getTextureData(), 0, frame.length);
+		this.texture.updateDynamicTexture();
 	}
 
-	private static Decoded decode(ResourceManager resources, String path) {
+	private static Decoded decode(IResourceManager resources, String path) {
 		try (InputStream input = open(resources, path);
 			 MemoryCacheImageInputStream image = new MemoryCacheImageInputStream(input)) {
 			Iterator<ImageReader> readers = ImageIO.getImageReaders(image);
@@ -152,7 +145,7 @@ final class PreviewMedia {
 				int width = reader.getWidth(0);
 				int height = reader.getHeight(0);
 				checkSize(width, height, 1);
-				return new Decoded(width, height, List.of(snapshot(reader.read(0), 1)), 1);
+				return new Decoded(width, height, Arrays.asList(snapshot(reader.read(0), 1)), 1);
 			} finally {
 				reader.dispose();
 			}
@@ -162,13 +155,10 @@ final class PreviewMedia {
 		}
 	}
 
-	private static InputStream open(ResourceManager resources, String path) throws IOException {
+	private static InputStream open(IResourceManager resources, String path) throws IOException {
 		if (path.contains(":")) {
-			ResourceLocation id = ResourceLocation.tryParse(path);
-			if (id == null) {
-				throw new IOException("Invalid resource ID " + path);
-			}
-			return resources.open(id);
+			ResourceLocation id = new ResourceLocation(path);
+			return resources.getResource(id).getInputStream();
 		}
 		Path file = MEDIA_DIRECTORY.resolve(path).normalize();
 		if (!file.startsWith(MEDIA_DIRECTORY)) {
@@ -257,9 +247,31 @@ final class PreviewMedia {
 		return value == null ? fallback : value.getNodeValue();
 	}
 
-	private record Frame(int[] argb, int delay) {
+	private static final class Frame {
+		private final int[] argb;
+		private final int delay;
+
+		private Frame(int[] argb, int delay) {
+			this.argb = argb;
+			this.delay = delay;
+		}
 	}
 
-	private record Decoded(int width, int height, List<Frame> frames, int duration) {
+	private static final class Decoded {
+		private final int width;
+		private final int height;
+		private final List<Frame> frames;
+		private final int duration;
+
+		private Decoded(int width, int height, List<Frame> frames, int duration) {
+			this.width = width;
+			this.height = height;
+			this.frames = frames;
+			this.duration = duration;
+		}
+
+		public int height() {
+			return this.height;
+		}
 	}
 }
