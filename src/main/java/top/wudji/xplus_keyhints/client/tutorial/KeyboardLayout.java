@@ -1,6 +1,7 @@
 package top.wudji.xplus_keyhints.client.tutorial;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import com.google.common.collect.ImmutableList;
+import net.minecraft.client.util.InputMappings;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +16,7 @@ final class KeyboardLayout {
 	private static final List<Key> MAIN = mainKeys();
 	private static final List<Key> NUMPAD = numpadKeys();
 	private static final Map<String, String> LABELS = Stream.concat(MAIN.stream(), NUMPAD.stream())
-			.collect(Collectors.toUnmodifiableMap(Key::id, Key::label));
+			.collect(Collectors.toMap(Key::id, Key::label));
 
 	private KeyboardLayout() {
 	}
@@ -39,7 +40,7 @@ final class KeyboardLayout {
 		return placed;
 	}
 
-	static String label(InputConstants.Key key) {
+	static String label(InputMappings.Input key) {
 		String label = LABELS.get(key.getName());
 		return label == null ? key.getDisplayName().getString() : label;
 	}
@@ -72,7 +73,7 @@ final class KeyboardLayout {
 		row(keys, 15.32f, 2.22f, "delete:DEL end:END page.down:PD");
 		row(keys, 16.32f, 4.22f, "up:↑");
 		row(keys, 15.32f, 5.22f, "left:← down:↓ right:→");
-		return List.copyOf(keys);
+		return ImmutableList.copyOf(keys);
 	}
 
 	private static List<Key> numpadKeys() {
@@ -84,7 +85,7 @@ final class KeyboardLayout {
 		row(keys, 18.8f, 5.22f, "keypad.0:0:2 keypad.period:.");
 		keys.add(new Key(KEYBOARD + "keypad.add", "+", 21.8f, 2.22f, 1, 2));
 		keys.add(new Key(KEYBOARD + "keypad.enter", "⏎", 21.8f, 4.22f, 1, 2));
-		return List.copyOf(keys);
+		return ImmutableList.copyOf(keys);
 	}
 
 	private static void row(List<Key> keys, float x, float y, String row) {
@@ -98,10 +99,76 @@ final class KeyboardLayout {
 		}
 	}
 
-	private record Key(String id, String label, float x, float y, float width, float height) {
+	private static final class Key {
+		private final String id;
+		private final String label;
+		private final float x;
+		private final float y;
+		private final float width;
+		private final float height;
+
+		private Key(String id, String label, float x, float y, float width, float height) {
+			this.id = id;
+			this.label = label;
+			this.x = x;
+			this.y = y;
+			this.width = width;
+			this.height = height;
+		}
+
+		public String id() {
+			return this.id;
+		}
+
+		public String label() {
+			return this.label;
+		}
+
+		public float height() {
+			return this.height;
+		}
 	}
 
-	record PlacedKey(String id, String label, int left, int top, int right, int bottom) {
+	static final class PlacedKey {
+		private final String id;
+		private final String label;
+		private final int left;
+		private final int top;
+		private final int right;
+		private final int bottom;
+
+		PlacedKey(String id, String label, int left, int top, int right, int bottom) {
+			this.id = id;
+			this.label = label;
+			this.left = left;
+			this.top = top;
+			this.right = right;
+			this.bottom = bottom;
+		}
+
+		public String id() {
+			return this.id;
+		}
+
+		public String label() {
+			return this.label;
+		}
+
+		public int left() {
+			return this.left;
+		}
+
+		public int top() {
+			return this.top;
+		}
+
+		public int right() {
+			return this.right;
+		}
+
+		public int bottom() {
+			return this.bottom;
+		}
 		boolean contains(int x, int y) {
 			return x >= this.left && x < this.right && y >= this.top && y < this.bottom;
 		}

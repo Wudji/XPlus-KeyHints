@@ -1,8 +1,8 @@
 package top.wudji.xplus_keyhints.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
@@ -24,8 +24,8 @@ public final class ClientTutorials {
 	public static void initialize() {
 		TutorialConfig.installDefaults();
 		seenPlayers = new SeenPlayers(TutorialConfig.DIRECTORY.resolve("seen_players.json"));
-		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> pending = true);
-		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggedInEvent event) -> pending = true);
+		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggedOutEvent event) -> {
 			pending = false;
 			KeyListener.clearHeldKeys();
 		});

@@ -4,8 +4,8 @@ import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import net.minecraftforge.fml.loading.FMLPaths;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,27 +14,37 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
-public record TutorialConfig(String developerId, String defaultLanguage, List<Page> pages) {
+public final class TutorialConfig {
 	public static final Path DIRECTORY = FMLPaths.CONFIGDIR.get().resolve("xplus_keyhint");
 	private static final String DEFAULTS = "/assets/xplus_keyhints/default_config/";
 	private static final String TUTORIAL_FILE = "tutorial.json";
 	private static final Gson GSON = new Gson();
-	private static final Logger LOGGER = LoggerFactory.getLogger("xplus_keyhints/config");
-	private static final TypeToken<Map<String, String>> STRINGS = new TypeToken<>() {};
+	private static final Logger LOGGER = LogManager.getLogger("xplus_keyhints/config");
+	private static final TypeToken<Map<String, String>> STRINGS = new TypeToken<Map<String, String>>() {};
 
-	public TutorialConfig {
-		developerId = developerId == null ? "" : developerId.trim();
-		defaultLanguage = languageCode(defaultLanguage);
-		pages = pages == null ? List.of() : pages.stream().filter(Objects::nonNull).toList();
+	private String developerId;
+	private String defaultLanguage;
+	private List<Page> pages;
+
+	public String developerId() {
+		return this.developerId == null ? "" : this.developerId.trim();
+	}
+
+	public List<Page> pages() {
+		return this.pages == null ? Collections.emptyList()
+				: this.pages.stream().filter(Objects::nonNull).collect(Collectors.toList());
 	}
 
 	static void installDefaults() {
-		for (String file : List.of(TUTORIAL_FILE, "lang/en_us.json", "lang/zh_cn.json")) {
+		for (String file : Arrays.asList(TUTORIAL_FILE, "lang/en_us.json", "lang/zh_cn.json")) {
 			Path target = DIRECTORY.resolve(file);
 			if (Files.exists(target)) {
 				continue;
@@ -53,7 +63,7 @@ public record TutorialConfig(String developerId, String defaultLanguage, List<Pa
 		if (Files.exists(file)) {
 			try (Reader reader = Files.newBufferedReader(file)) {
 				TutorialConfig config = GSON.fromJson(reader, TutorialConfig.class);
-				if (config != null && !config.pages.isEmpty()) {
+				if (config != null && !config.pages().isEmpty()) {
 					return config;
 				}
 				LOGGER.warn("{} needs at least one tutorial page", file);
@@ -70,8 +80,9 @@ public record TutorialConfig(String developerId, String defaultLanguage, List<Pa
 
 	public Translations translations(String selected) {
 		String language = languageCode(selected);
-		Map<String, String> fallback = readLanguage(defaultLanguage);
-		return new Translations(language.equals(defaultLanguage) ? fallback : readLanguage(language), fallback);
+		String fallbackLanguage = languageCode(this.defaultLanguage);
+		Map<String, String> fallback = readLanguage(fallbackLanguage);
+		return new Translations(language.equals(fallbackLanguage) ? fallback : readLanguage(language), fallback);
 	}
 
 	private static Map<String, String> readLanguage(String language) {
@@ -80,12 +91,12 @@ public record TutorialConfig(String developerId, String defaultLanguage, List<Pa
 		try (Reader reader = Files.exists(file) ? Files.newBufferedReader(file) : packagedLanguage(name)) {
 			if (reader != null) {
 				Map<String, String> translations = GSON.fromJson(reader, STRINGS.getType());
-				return translations == null ? Map.of() : translations;
+				return translations == null ? Collections.emptyMap() : translations;
 			}
 		} catch (IOException | JsonParseException e) {
 			LOGGER.warn("Could not load tutorial language {}", file, e);
 		}
-		return Map.of();
+		return Collections.emptyMap();
 	}
 
 	private static Reader packagedLanguage(String name) {
@@ -105,20 +116,73 @@ public record TutorialConfig(String developerId, String defaultLanguage, List<Pa
 		return code.matches("[a-z0-9_]+") ? code : "en_us";
 	}
 
-	public record Page(String name, String nameKey, List<Hint> hints) {
-		public Page {
-			hints = hints == null ? List.of() : hints.stream().filter(Objects::nonNull).toList();
+	public static final class Page {
+		private String name;
+		private String nameKey;
+		private List<Hint> hints;
+
+		public String name() {
+			return this.name;
+		}
+
+		public String nameKey() {
+			return this.nameKey;
+		}
+
+		public List<Hint> hints() {
+			return this.hints == null ? Collections.emptyList()
+					: this.hints.stream().filter(Objects::nonNull).collect(Collectors.toList());
 		}
 	}
 
-	public record Hint(String binding, List<String> keys, String name, String nameKey,
-					   String description, String descriptionKey, String preview) {
-		public Hint {
-			keys = keys == null ? List.of() : keys.stream().filter(Objects::nonNull).toList();
+	public static final class Hint {
+		private String binding;
+		private List<String> keys;
+		private String name;
+		private String nameKey;
+		private String description;
+		private String descriptionKey;
+		private String preview;
+
+		public String binding() {
+			return this.binding;
+		}
+
+		public List<String> keys() {
+			return this.keys == null ? Collections.emptyList()
+					: this.keys.stream().filter(Objects::nonNull).collect(Collectors.toList());
+		}
+
+		public String name() {
+			return this.name;
+		}
+
+		public String nameKey() {
+			return this.nameKey;
+		}
+
+		public String description() {
+			return this.description;
+		}
+
+		public String descriptionKey() {
+			return this.descriptionKey;
+		}
+
+		public String preview() {
+			return this.preview;
 		}
 	}
 
-	public record Translations(Map<String, String> selected, Map<String, String> fallback) {
+	public static final class Translations {
+		private final Map<String, String> selected;
+		private final Map<String, String> fallback;
+
+		private Translations(Map<String, String> selected, Map<String, String> fallback) {
+			this.selected = selected;
+			this.fallback = fallback;
+		}
+
 		public String text(String key, String literal) {
 			if (key != null) {
 				String translated = selected.get(key);
@@ -129,7 +193,7 @@ public record TutorialConfig(String developerId, String defaultLanguage, List<Pa
 					return translated;
 				}
 			}
-			return Objects.requireNonNullElse(literal, "");
+			return literal == null ? "" : literal;
 		}
 	}
 }

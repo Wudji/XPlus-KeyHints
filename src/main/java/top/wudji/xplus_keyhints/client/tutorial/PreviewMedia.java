@@ -1,13 +1,14 @@
 package top.wudji.xplus_keyhints.client.tutorial;
 
-import com.mojang.blaze3d.platform.NativeImage;
+import java.util.Arrays;
+import net.minecraft.client.renderer.texture.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import top.wudji.xplus_keyhints.client.KeyHintsGraphics;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.IResourceManager;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import top.wudji.xplus_keyhints.client.ClientTutorials;
@@ -31,7 +32,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 final class PreviewMedia {
-	private static final Logger LOGGER = LoggerFactory.getLogger("xplus_keyhints/media");
+	private static final Logger LOGGER = LogManager.getLogger("xplus_keyhints/media");
 	private static final ResourceLocation TEXTURE_ID = ClientTutorials.id("dynamic/tutorial_preview");
 	private static final long MAX_FRAME_PIXELS = 4_194_304;
 	private static final long MAX_DECODED_PIXELS = 24_000_000;
@@ -54,7 +55,7 @@ final class PreviewMedia {
 		if (!Objects.equals(this.selection, resource)) {
 			this.selection = resource;
 			this.pending = resource == null ? null : this.cache.computeIfAbsent(resource, path -> {
-				ResourceManager resources = this.client.getResourceManager();
+				IResourceManager resources = this.client.getResourceManager();
 				return CompletableFuture.supplyAsync(() -> decode(resources, path));
 			});
 			if (this.cache.size() > 3) {
@@ -73,7 +74,7 @@ final class PreviewMedia {
 		return ready != null;
 	}
 
-	void draw(GuiGraphics graphics, int left, int top, int right, int bottom) {
+	void draw(KeyHintsGraphics graphics, int left, int top, int right, int bottom) {
 		if (this.texture == null) {
 			return;
 		}
@@ -136,7 +137,7 @@ final class PreviewMedia {
 		}
 	}
 
-	private static Decoded decode(ResourceManager resources, String path) {
+	private static Decoded decode(IResourceManager resources, String path) {
 		try (InputStream input = open(resources, path);
 			 MemoryCacheImageInputStream image = new MemoryCacheImageInputStream(input)) {
 			Iterator<ImageReader> readers = ImageIO.getImageReaders(image);
@@ -152,7 +153,7 @@ final class PreviewMedia {
 				int width = reader.getWidth(0);
 				int height = reader.getHeight(0);
 				checkSize(width, height, 1);
-				return new Decoded(width, height, List.of(snapshot(reader.read(0), 1)), 1);
+				return new Decoded(width, height, Arrays.asList(snapshot(reader.read(0), 1)), 1);
 			} finally {
 				reader.dispose();
 			}
@@ -162,13 +163,13 @@ final class PreviewMedia {
 		}
 	}
 
-	private static InputStream open(ResourceManager resources, String path) throws IOException {
+	private static InputStream open(IResourceManager resources, String path) throws IOException {
 		if (path.contains(":")) {
 			ResourceLocation id = ResourceLocation.tryParse(path);
 			if (id == null) {
 				throw new IOException("Invalid resource ID " + path);
 			}
-			return resources.open(id);
+			return resources.getResource(id).getInputStream();
 		}
 		Path file = MEDIA_DIRECTORY.resolve(path).normalize();
 		if (!file.startsWith(MEDIA_DIRECTORY)) {
@@ -257,9 +258,31 @@ final class PreviewMedia {
 		return value == null ? fallback : value.getNodeValue();
 	}
 
-	private record Frame(int[] argb, int delay) {
+	private static final class Frame {
+		private final int[] argb;
+		private final int delay;
+
+		private Frame(int[] argb, int delay) {
+			this.argb = argb;
+			this.delay = delay;
+		}
 	}
 
-	private record Decoded(int width, int height, List<Frame> frames, int duration) {
+	private static final class Decoded {
+		private final int width;
+		private final int height;
+		private final List<Frame> frames;
+		private final int duration;
+
+		private Decoded(int width, int height, List<Frame> frames, int duration) {
+			this.width = width;
+			this.height = height;
+			this.frames = frames;
+			this.duration = duration;
+		}
+
+		public int height() {
+			return this.height;
+		}
 	}
 }

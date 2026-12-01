@@ -1,10 +1,12 @@
 package top.wudji.xplus_keyhints.client.debug;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
+import org.lwjgl.glfw.GLFW;
+import top.wudji.xplus_keyhints.client.KeyHintsGraphics;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.util.math.MathHelper;
 import top.wudji.xplus_keyhints.client.ClientTutorials;
 import top.wudji.xplus_keyhints.client.KeyHintsButton;
 
@@ -18,7 +20,7 @@ public final class KeyDebugScreen extends Screen {
 	private int scroll;
 
 	public KeyDebugScreen(Screen parent) {
-		super(Component.translatable("xplus_keyhints.debug"));
+		super(new TranslationTextComponent("xplus_keyhints.debug"));
 		this.parent = parent;
 	}
 
@@ -26,18 +28,18 @@ public final class KeyDebugScreen extends Screen {
 	protected void init() {
 		int buttonWidth = Math.min(146, (this.width - 36) / 2);
 		int middle = this.width / 2;
-		this.addRenderableWidget(new KeyHintsButton(middle - buttonWidth - 4, 39, buttonWidth,
-				Component.translatable("xplus_keyhints.debug.show"), "debug_show", true,
+		this.addButton(new KeyHintsButton(middle - buttonWidth - 4, 39, buttonWidth,
+				new TranslationTextComponent("xplus_keyhints.debug.show"), "debug_show", true,
 				button -> ClientTutorials.open(this, true)));
-		this.addRenderableWidget(new KeyHintsButton(middle + 4, 39, buttonWidth, toggleLabel(),
+		this.addButton(new KeyHintsButton(middle + 4, 39, buttonWidth, toggleLabel(),
 				"debug_listen", false, button -> {
 					KeyListener.toggle();
 					button.setMessage(toggleLabel());
 				}));
 	}
 
-	private static Component toggleLabel() {
-		return Component.translatable(KeyListener.isListening() ? "xplus_keyhints.debug.stop" : "xplus_keyhints.debug.start");
+	private static ITextComponent toggleLabel() {
+		return new TranslationTextComponent(KeyListener.isListening() ? "xplus_keyhints.debug.stop" : "xplus_keyhints.debug.start");
 	}
 
 	@Override
@@ -50,17 +52,17 @@ public final class KeyDebugScreen extends Screen {
 		KeyListener.clearHeldKeys();
 	}
 
-	@Override
-	public void renderBackground(GuiGraphics graphics) {
+	private void drawBackground(KeyHintsGraphics graphics) {
 		graphics.fillGradient(0, 0, this.width, this.height, 0xff1d2028, 0xff12151a);
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		this.renderBackground(graphics);
+	public void render(MatrixStack pose, int mouseX, int mouseY, float partialTick) {
+		KeyHintsGraphics graphics = new KeyHintsGraphics(pose);
+		this.drawBackground(graphics);
 		graphics.drawCenteredString(this.font, this.title, this.width / 2, 19, 0xfff2e5c9);
 		List<KeyListener.Entry> entries = KeyListener.entries();
-		this.scroll = Mth.clamp(this.scroll, 0, this.maxScroll(entries.size()));
+		this.scroll = MathHelper.clamp(this.scroll, 0, this.maxScroll(entries.size()));
 		int left = this.listLeft();
 		int right = this.width - left;
 		int bottom = this.height - 14;
@@ -75,7 +77,7 @@ public final class KeyDebugScreen extends Screen {
 				boolean hovered = mouseX >= left && mouseX < right && mouseY >= Math.max(top, LIST_TOP)
 						&& mouseY < Math.min(top + ROW_HEIGHT - 2, bottom);
 				graphics.fill(left, top, right, top + ROW_HEIGHT - 2, hovered ? 0xff363b45 : 0xff252a34);
-				String event = Component.translatable(entry.pressed() ? "xplus_keyhints.debug.press"
+				String event = new TranslationTextComponent(entry.pressed() ? "xplus_keyhints.debug.press"
 						: "xplus_keyhints.debug.release").getString();
 				String detail = String.join(" + ", entry.chord());
 				if (!entry.bindings().isEmpty()) {
@@ -89,13 +91,13 @@ public final class KeyDebugScreen extends Screen {
 			}
 			graphics.disableScissor();
 		}
-		super.render(graphics, mouseX, mouseY, partialTick);
+		super.render(pose, mouseX, mouseY, partialTick);
 	}
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollY) {
 		if (y >= LIST_TOP && y < this.height - 14) {
-			this.scroll = Mth.clamp(this.scroll - (int) Math.round(scrollY * ROW_HEIGHT), 0,
+			this.scroll = MathHelper.clamp(this.scroll - (int) Math.round(scrollY * ROW_HEIGHT), 0,
 					this.maxScroll(KeyListener.entries().size()));
 			return true;
 		}
@@ -106,7 +108,7 @@ public final class KeyDebugScreen extends Screen {
 	public boolean mouseClicked(double x, double y, int button) {
 		List<KeyListener.Entry> entries = KeyListener.entries();
 		int left = this.listLeft();
-		if (button == InputConstants.MOUSE_BUTTON_LEFT && x >= left && x < this.width - left
+		if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && x >= left && x < this.width - left
 				&& y >= LIST_TOP && y < this.height - 14) {
 			int row = ((int) y - LIST_TOP + this.scroll) / ROW_HEIGHT;
 			if (row < entries.size()) {

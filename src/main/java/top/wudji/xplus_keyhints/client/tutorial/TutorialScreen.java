@@ -1,11 +1,17 @@
 package top.wudji.xplus_keyhints.client.tutorial;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
+import java.util.stream.Collectors;
+import java.util.Arrays;
+import java.util.Collections;
+import net.minecraft.client.util.InputMappings;
+import top.wudji.xplus_keyhints.client.KeyHintsGraphics;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.util.IReorderingProcessor;
+import net.minecraft.util.math.MathHelper;
 import top.wudji.xplus_keyhints.client.KeyHintsButton;
 
 import java.util.ArrayList;
@@ -50,7 +56,7 @@ public final class TutorialScreen extends Screen {
 	private float revealed;
 
 	public TutorialScreen(List<TutorialPages.Page> pages, Consumer<Boolean> close) {
-		super(Component.translatable("xplus_keyhints.tutorial"));
+		super(new TranslationTextComponent("xplus_keyhints.tutorial"));
 		this.pages = pages;
 		this.close = close;
 	}
@@ -64,25 +70,26 @@ public final class TutorialScreen extends Screen {
 	}
 
 	private void initPage() {
-		this.clearWidgets();
+		this.buttons.clear();
+		this.children.clear();
 		this.margin = Math.max(12, (this.width - 790) / 2);
 		int bodyWidth = this.width - 2 * this.margin;
 		boolean multiple = this.pages.size() > 1;
-		Component exitLabel = Component.translatable(multiple ? "xplus_keyhints.skip" : "xplus_keyhints.finish");
+		ITextComponent exitLabel = new TranslationTextComponent(multiple ? "xplus_keyhints.skip" : "xplus_keyhints.finish");
 		int exitWidth = this.font.width(exitLabel) + 24;
-		this.addRenderableWidget(new KeyHintsButton(this.width - this.margin - exitWidth, 10, exitWidth,
+		this.addButton(new KeyHintsButton(this.width - this.margin - exitWidth, 10, exitWidth,
 				exitLabel, multiple ? "skip" : "finish", !multiple, button -> this.startClose(true)));
 
 		if (multiple) {
 			int y = this.height - 28;
 			int center = this.width / 2;
 			if (this.pageIndex > 0) {
-				this.addRenderableWidget(new KeyHintsButton(center - 102, y, 96,
-						Component.translatable("xplus_keyhints.previous"), "previous", false, button -> this.changePage(-1)));
+				this.addButton(new KeyHintsButton(center - 102, y, 96,
+						new TranslationTextComponent("xplus_keyhints.previous"), "previous", false, button -> this.changePage(-1)));
 			}
 			boolean last = this.pageIndex == this.pages.size() - 1;
-			this.addRenderableWidget(new KeyHintsButton(this.pageIndex == 0 ? center - 48 : center + 6, y, 96,
-					Component.translatable(last ? "xplus_keyhints.finish" : "xplus_keyhints.next"),
+			this.addButton(new KeyHintsButton(this.pageIndex == 0 ? center - 48 : center + 6, y, 96,
+					new TranslationTextComponent(last ? "xplus_keyhints.finish" : "xplus_keyhints.next"),
 					last ? "finish" : "next", true,
 					button -> {
 						if (last) {
@@ -96,9 +103,9 @@ public final class TutorialScreen extends Screen {
 		this.hintsByKey.clear();
 		this.demosByKey.clear();
 		for (TutorialPages.Hint hint : this.page().hints()) {
-			for (InputConstants.Key key : hint.keys()) {
+			for (InputMappings.Input key : hint.keys()) {
 				this.hintsByKey.putIfAbsent(key.getName(), hint);
-				if (hint.preview() != null && !hint.preview().isBlank()) {
+				if (hint.preview() != null && !hint.preview().trim().isEmpty()) {
 					this.demosByKey.putIfAbsent(key.getName(), hint);
 				}
 			}
@@ -112,10 +119,10 @@ public final class TutorialScreen extends Screen {
 		this.keyboardY = 43 + boardHeight / 2;
 		this.cardTop = 51 + (int) Math.ceil(boardHeight);
 		this.cardBottom = Math.max(this.cardTop + 1, this.height - (multiple ? 37 : 14));
-		int columns = Mth.clamp(bodyWidth / 119, 1, 4);
+		int columns = MathHelper.clamp(bodyWidth / 119, 1, 4);
 		this.cardWidth = (bodyWidth - (columns - 1) * GAP) / columns;
 		this.layoutCards(columns);
-		this.scroll = Mth.clamp(this.scroll, 0, this.maxScroll());
+		this.scroll = MathHelper.clamp(this.scroll, 0, this.maxScroll());
 	}
 
 	private void layoutCards(int columns) {
@@ -133,9 +140,9 @@ public final class TutorialScreen extends Screen {
 				int chipWidth = lastChip.x + lastChip.width;
 				boolean inline = lastChip.y == 6 && chipWidth <= textWidth * 0.52f;
 				int labelWidth = inline ? textWidth - chipWidth - 6 : textWidth;
-				List<FormattedCharSequence> names = this.font.split(hint.name(), labelWidth);
-				List<FormattedCharSequence> descriptions = hint.description().getString().isBlank()
-						? List.of() : this.font.split(hint.description(), textWidth);
+				List<IReorderingProcessor> names = this.font.split(hint.name(), labelWidth);
+				List<IReorderingProcessor> descriptions = hint.description().getString().trim().isEmpty()
+						? Collections.emptyList() : this.font.split(hint.description(), textWidth);
 				int descriptionY = Math.max(inline ? 22 : 0, 10 + this.font.lineHeight * names.size());
 				int descriptionEnd = descriptionY + descriptions.size() * this.font.lineHeight;
 				int height = descriptionEnd + 6;
@@ -158,8 +165,8 @@ public final class TutorialScreen extends Screen {
 	}
 
 	private List<Chip> layoutChips(TutorialPages.Hint hint, int textWidth, int y) {
-		List<String> labels = hint.keys().isEmpty() ? List.of("—")
-				: hint.keys().stream().map(KeyboardLayout::label).toList();
+		List<String> labels = hint.keys().isEmpty() ? Arrays.asList("—")
+				: hint.keys().stream().map(KeyboardLayout::label).collect(Collectors.toList());
 		List<Chip> chips = new ArrayList<>();
 		int x = 0;
 		for (int index = 0; index < labels.size(); index++) {
@@ -194,22 +201,24 @@ public final class TutorialScreen extends Screen {
 		this.initPage();
 	}
 
-	@Override
-	public void renderBackground(GuiGraphics graphics) {
+	private void drawBackground(KeyHintsGraphics graphics) {
 		graphics.fillGradient(0, 0, this.width, this.height, 0xff292830, 0xff161920);
+		RenderSystem.disableAlphaTest();
 		for (int x = 0; x < this.width; x += 16) {
 			graphics.fill(x, 0, x + 1, this.height, 0x15d9c59f);
 		}
 		for (int y = 0; y < this.height; y += 16) {
 			graphics.fill(0, y, this.width, y + 1, 0x15d9c59f);
 		}
+		RenderSystem.enableAlphaTest();
 		graphics.fill(this.margin, 33, this.width - this.margin, 34, 0xff5c5350);
 		graphics.fill(this.margin, 33, this.margin + 23, 34, 0xffd3ab67);
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		this.renderBackground(graphics);
+	public void render(MatrixStack pose, int mouseX, int mouseY, float partialTick) {
+		KeyHintsGraphics graphics = new KeyHintsGraphics(pose);
+		this.drawBackground(graphics);
 		long now = millis();
 		int areaWidth = this.width - 2 * this.margin;
 		float keyboardWidth = KeyboardLayout.width(this.numpad);
@@ -219,9 +228,9 @@ public final class TutorialScreen extends Screen {
 		List<KeyboardLayout.PlacedKey> keys = this.placedKeys(slide, reduced);
 		this.updateHover(mouseX, mouseY, keys, now);
 		String preview = this.activeHint == null ? null : this.activeHint.preview();
-		boolean ready = this.media.update(preview == null || preview.isBlank() ? null : preview, now);
+		boolean ready = this.media.update(preview == null || preview.trim().isEmpty() ? null : preview, now);
 		float step = (float) (1 - Math.exp(-Math.min(60, now - this.lastDrawAt) / 49.0));
-		this.revealed = Mth.lerp(step, this.revealed, ready ? 1 : 0);
+		this.revealed = MathHelper.lerp(step, this.revealed, ready ? 1 : 0);
 		if (!ready && this.revealed < 0.01f) {
 			this.revealed = 0;
 		}
@@ -232,11 +241,11 @@ public final class TutorialScreen extends Screen {
 		this.drawKeyboard(graphics, keys);
 		this.drawPreview(graphics, areaWidth);
 		this.drawCards(graphics);
-		super.render(graphics, mouseX, mouseY, partialTick);
+		super.render(pose, mouseX, mouseY, partialTick);
 
-		float enter = Mth.clamp((now - this.openedAt) / 190.0f, 0, 1);
-		float page = Mth.clamp((now - this.pageChangedAt) / 155.0f, 0, 1);
-		float exit = this.closingAt == 0 ? 0 : Mth.clamp((now - this.closingAt) / 155.0f, 0, 1);
+		float enter = MathHelper.clamp((now - this.openedAt) / 190.0f, 0, 1);
+		float page = MathHelper.clamp((now - this.pageChangedAt) / 155.0f, 0, 1);
+		float exit = this.closingAt == 0 ? 0 : MathHelper.clamp((now - this.closingAt) / 155.0f, 0, 1);
 		if (page < 1 && this.pageChangedAt != this.openedAt) {
 			graphics.fill(this.margin, 36, this.width - this.margin, this.cardBottom,
 					((int) ((1 - page) * 170) << 24) | (BACKGROUND & 0xffffff));
@@ -248,8 +257,8 @@ public final class TutorialScreen extends Screen {
 	}
 
 	private List<KeyboardLayout.PlacedKey> placedKeys(float slide, float reduced) {
-		float center = Mth.lerp(slide, this.width * 0.5f, this.margin + (this.width - 2 * this.margin) * 0.315f);
-		return KeyboardLayout.place(center, this.keyboardY, Mth.lerp(slide, this.keyUnit, reduced), this.numpad);
+		float center = MathHelper.lerp(slide, this.width * 0.5f, this.margin + (this.width - 2 * this.margin) * 0.315f);
+		return KeyboardLayout.place(center, this.keyboardY, MathHelper.lerp(slide, this.keyUnit, reduced), this.numpad);
 	}
 
 	private void updateHover(int mouseX, int mouseY, List<KeyboardLayout.PlacedKey> keys, long now) {
@@ -285,7 +294,7 @@ public final class TutorialScreen extends Screen {
 		this.keepHintUntil = now + 95;
 	}
 
-	private void drawTitle(GuiGraphics graphics) {
+	private void drawTitle(KeyHintsGraphics graphics) {
 		int maxWidth = Math.max(30, (this.width - 2 * this.margin - 125) * 2 / 3);
 		String title = this.font.plainSubstrByWidth(this.page().title().getString(), maxWidth);
 		graphics.pose().pushPose();
@@ -295,23 +304,23 @@ public final class TutorialScreen extends Screen {
 		graphics.pose().popPose();
 	}
 
-	private void drawKeyboard(GuiGraphics graphics, List<KeyboardLayout.PlacedKey> keys) {
-		int left = keys.stream().mapToInt(KeyboardLayout.PlacedKey::left).min().orElseThrow() - 4;
-		int right = keys.stream().mapToInt(KeyboardLayout.PlacedKey::right).max().orElseThrow() + 4;
+	private void drawKeyboard(KeyHintsGraphics graphics, List<KeyboardLayout.PlacedKey> keys) {
+		int left = keys.stream().mapToInt(KeyboardLayout.PlacedKey::left).min().orElseThrow(() -> new IllegalStateException("Keyboard layout has no keys")) - 4;
+		int right = keys.stream().mapToInt(KeyboardLayout.PlacedKey::right).max().orElseThrow(() -> new IllegalStateException("Keyboard layout has no keys")) + 4;
 		int top = keys.get(0).top() - 4;
-		int bottom = keys.stream().mapToInt(KeyboardLayout.PlacedKey::bottom).max().orElseThrow() + 4;
+		int bottom = keys.stream().mapToInt(KeyboardLayout.PlacedKey::bottom).max().orElseThrow(() -> new IllegalStateException("Keyboard layout has no keys")) + 4;
 		graphics.fill(left + 2, top + 2, right + 2, bottom + 2, 0xff12131a);
 		graphics.fill(left, top, right, bottom, 0xff34313a);
 		graphics.fill(left + 1, top + 1, right - 1, bottom - 1, 0xff22232c);
-		List<String> focused = this.activeHint == null ? List.of()
-				: this.activeHint.keys().stream().map(InputConstants.Key::getName).toList();
+		List<String> focused = this.activeHint == null ? Collections.emptyList()
+				: this.activeHint.keys().stream().map(InputMappings.Input::getName).collect(Collectors.toList());
 		for (KeyboardLayout.PlacedKey key : keys) {
 			KeycapRenderer.draw(graphics, this.font, key.label(), key.left(), key.top(), key.right(), key.bottom(),
 					this.hintsByKey.containsKey(key.id()), focused.contains(key.id()));
 		}
 	}
 
-	private void drawPreview(GuiGraphics graphics, int areaWidth) {
+	private void drawPreview(KeyHintsGraphics graphics, int areaWidth) {
 		if (this.revealed < 0.08f) {
 			return;
 		}
@@ -328,7 +337,7 @@ public final class TutorialScreen extends Screen {
 		graphics.disableScissor();
 	}
 
-	private void drawCards(GuiGraphics graphics) {
+	private void drawCards(KeyHintsGraphics graphics) {
 		graphics.enableScissor(this.margin, this.cardTop, this.width - this.margin + 2, this.cardBottom);
 		for (Card card : this.cards) {
 			int top = this.cardTop + card.top - this.scroll;
@@ -342,12 +351,12 @@ public final class TutorialScreen extends Screen {
 			graphics.fill(card.left, top, right, bottom, highlighted ? PAPER_FOCUS : PAPER);
 			graphics.fill(card.left, top, right, top + 2, highlighted ? 0xffc08a39 : 0xffb6a68d);
 			int y = top + 8;
-			for (FormattedCharSequence name : card.names) {
+			for (IReorderingProcessor name : card.names) {
 				graphics.drawString(this.font, name, card.left + 8, y, INK, false);
 				y += this.font.lineHeight;
 			}
 			y = top + card.descriptionY;
-			for (FormattedCharSequence description : card.descriptions) {
+			for (IReorderingProcessor description : card.descriptions) {
 				graphics.drawString(this.font, description, card.left + 8, y, 0xff544b43, false);
 				y += this.font.lineHeight;
 			}
@@ -389,7 +398,7 @@ public final class TutorialScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollY) {
 		if (y >= this.cardTop && y < this.cardBottom && this.maxScroll() > 0) {
-			this.scroll = Mth.clamp(this.scroll - (int) Math.round(scrollY * 26), 0, this.maxScroll());
+			this.scroll = MathHelper.clamp(this.scroll - (int) Math.round(scrollY * 26), 0, this.maxScroll());
 			return true;
 		}
 		return super.mouseScrolled(x, y, scrollY);
@@ -434,10 +443,59 @@ public final class TutorialScreen extends Screen {
 		return System.nanoTime() / 1_000_000L;
 	}
 
-	private record Card(TutorialPages.Hint hint, int left, int top, int height, List<FormattedCharSequence> names,
-						List<FormattedCharSequence> descriptions, int descriptionY, List<Chip> chips, int chipOffset) {
+	private static final class Card {
+		private final TutorialPages.Hint hint;
+		private final int left;
+		private final int top;
+		private final int height;
+		private final List<IReorderingProcessor> names;
+		private final List<IReorderingProcessor> descriptions;
+		private final int descriptionY;
+		private final List<Chip> chips;
+		private final int chipOffset;
+
+		private Card(TutorialPages.Hint hint, int left, int top, int height, List<IReorderingProcessor> names, List<IReorderingProcessor> descriptions, int descriptionY, List<Chip> chips, int chipOffset) {
+			this.hint = hint;
+			this.left = left;
+			this.top = top;
+			this.height = height;
+			this.names = names;
+			this.descriptions = descriptions;
+			this.descriptionY = descriptionY;
+			this.chips = chips;
+			this.chipOffset = chipOffset;
+		}
+
+		public int left() {
+			return this.left;
+		}
+
+		public int top() {
+			return this.top;
+		}
+
+		public int height() {
+			return this.height;
+		}
 	}
 
-	private record Chip(String label, int x, int y, int width, boolean plus) {
+	private static final class Chip {
+		private final String label;
+		private final int x;
+		private final int y;
+		private final int width;
+		private final boolean plus;
+
+		private Chip(String label, int x, int y, int width, boolean plus) {
+			this.label = label;
+			this.x = x;
+			this.y = y;
+			this.width = width;
+			this.plus = plus;
+		}
+
+		public String label() {
+			return this.label;
+		}
 	}
 }

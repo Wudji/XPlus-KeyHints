@@ -1,45 +1,39 @@
 plugins {
 	id 'java-library'
-	id 'net.neoforged.moddev.legacyforge' version '2.0.149'
+	id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+java {
+	toolchain.languageVersion = JavaLanguageVersion.of(8)
+	withSourcesJar()
+}
+
+minecraft {
+	mappings channel: 'official', version: project.minecraft_version
+
+	runs {
+		client {
+			workingDirectory project.file('run')
+			mods {
+				xplus_keyhints {
+					source sourceSets.main
+				}
+			}
+		}
+	}
 }
 
 repositories {
 	maven { url = 'https://maven.minecraftforge.net/' }
-	maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+	maven {
+		url = 'https://api.modrinth.com/maven'
+		content { includeModule 'maven.modrinth', 'malilib' }
+	}
 }
 
 dependencies {
-	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-}
-
-mixin {
-	add sourceSets.main, 'xplus_keyhints.refmap.json'
-	config 'xplus_keyhints.mixins.json'
-}
-
-legacyForge {
-	version = project.platform_version
-
-	runs {
-		client {
-			client()
-		}
-	}
-
-	mods {
-		xplus_keyhints {
-			sourceSet sourceSets.main
-		}
-	}
-}
-
-java {
-	toolchain.languageVersion = JavaLanguageVersion.of(17)
-	withSourcesJar()
-}
-
-base {
-	archivesName = "xplus-keyhints"
+	minecraft "net.minecraftforge:forge:${project.platform_version}"
+	compileOnly('maven.modrinth:malilib:2nS83Qf7') { transitive = false }
 }
 
 def archiveStem = "xplus-keyhints-${project.version}-forge-mc${project.minecraft_version}"
@@ -52,15 +46,16 @@ processResources {
 	}
 }
 
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+}
+
 jar {
-	manifest.attributes("MixinConfigs": "xplus_keyhints.mixins.json")
+	archiveFileName = "${archiveStem}.jar"
 	from('LICENSE')
+	finalizedBy 'reobfJar'
 }
 
 tasks.named('sourcesJar', Jar) {
 	archiveFileName = "${archiveStem}-sources.jar"
-}
-
-tasks.named('reobfJar', Jar) {
-	archiveFileName = "${archiveStem}.jar"
 }
